@@ -24,7 +24,7 @@ const Net = (() => {
   function wire(room) {
     N.room = room; N.id = room.sessionId; N.info = null; N.lost = 0; go = null; R = null; snap = null; off = null; got = now();
     Object.assign(room.reconnection, { minUptime: 0, delay: 300, minDelay: 300, maxDelay: 1500, maxRetries: 16, maxEnqueuedMessages: 0 });
-    room.onMessage('room', i => { N.info = i; N.onRoom(i); }); room.onMessage('go', g => { begin(g); N.onGo(); }); room.onMessage('s', heard); room.onMessage('end', e => { go = null; N.onEnd(e); }); room.onMessage('rank', r => N.onRank(r));
+    room.onMessage('room', i => { N.info = i; N.onRoom(i); }); room.onMessage('go', g => { begin(g); N.onGo(); }); room.onMessage('s', a => heard(Wire.open(a))); room.onMessage('d', m => { if (R && snap) heard(Wire.apply(snap, m, R)); }); room.onMessage('end', e => { go = null; N.onEnd(e); }); room.onMessage('rank', r => N.onRank(r));
     room.onDrop(() => { if (N.room === room && !N.lost) { N.lost = now(); N.onLost(); } }); room.onReconnect(() => { if (N.room !== room) return; N.lost = 0; got = now(); off = null; N.onBack(); });
     room.onLeave(() => { if (N.room !== room) return; N.room = null; go = null; forget(); N.onGone(); }); room.onError(() => {});
     keep();
@@ -39,8 +39,8 @@ const Net = (() => {
     go = g; const L = Levels.team(g.size, g.round); R = Engine.create(L, F, g.seed, g.men.map(m => m.id)); snap = null; off = null; evs = []; away = 0; lastX = null; got = now();
     men = g.men; me = R.ps.find(p => p.id === N.id) || R.ps[0]; inp.target = null; inp.dir = 0;
   }
-  function heard(a) {
-    if (!R) return; const first = !snap; snap = Wire.open(a); got = now(); const o = snap.t - got; off = off == null ? o : off + (o - off) * (o > off ? 1 : .04); evs.push(...snap.ev);
+  function heard(b) {
+    if (!R) return; const first = !snap; snap = b; got = now(); const o = snap.t - got; off = off == null ? o : off + (o - off) * (o > off ? 1 : .04); evs.push(...snap.ev);
     if (first) for (const p of R.ps) { const q = snap.ps.find(q => q.id === p.id); if (q) p.x = q.x; }
   }
   // মাঠের মাপ (F) থেকে পর্দার মাপ (G)

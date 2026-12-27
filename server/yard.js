@@ -28,7 +28,7 @@ class Yard extends Room {
 
   onJoin(c, o) { this.men.set(c.sessionId, { id: c.sessionId, away: false, ...tidy(o || {}) }); if (!this.host) this.host = c.sessionId; this.idle = 0; this.tell(); }
   onDrop(c) { this.gone(c.sessionId, false); this.allowReconnection(c, KEEP).catch(() => {}); } // জায়গা ২০ সেকেন্ড রাখা থাকে
-  onReconnect(c) { const p = this.men.get(c.sessionId); if (!p) return; p.away = false; const q = this.S && this.S.ps.find(q => q.id === p.id); if (q) q.on = true; this.tell(); if (this.phase === 'play' && q) c.send('go', this.brief()); }
+  onReconnect(c) { const p = this.men.get(c.sessionId); if (!p) return; p.away = false; const q = this.S && this.S.ps.find(q => q.id === p.id); if (q) q.on = true; this.tell(); if (this.phase === 'play' && q) { c.send('go', this.brief()); this.wire.fresh(); } }
   onLeave(c) { this.gone(c.sessionId, true); }
   onDispose() { clearInterval(this.loop); used.delete(this.code); }
   gone(id, forGood) {
@@ -44,13 +44,13 @@ class Yard extends Room {
   brief() { return { seed: this.seed, round: this.round, size: this.first, men: this.crew }; }
   begin() {
     const men = this.here(); this.seed = Math.floor(Math.random() * 1e9); this.size = this.first = men.length; this.crew = men.map(p => ({ id: p.id, name: p.name, who: p.who }));
-    this.S = Engine.create(Levels.team(men.length, this.round), FIELD, this.seed, men.map(p => p.id)); this.wait = COUNT_IN; this.phase = 'play'; this.evs = []; this.snap = 0; this.tell(); this.broadcast('go', this.brief());
+    this.S = Engine.create(Levels.team(men.length, this.round), FIELD, this.seed, men.map(p => p.id)); this.wait = COUNT_IN; this.wire = Wire.sender(); this.phase = 'play'; this.evs = []; this.snap = 0; this.tell(); this.broadcast('go', this.brief());
   }
   beat(dt) {
     if (this.phase !== 'play') { if ((this.idle += dt) > IDLE) { this.idle = -1e9; this.disconnect(); } return; }
     const S = this.S; dt = Math.min(dt, .1);
     if (this.wait > 0) { this.wait -= dt; for (const p of S.ps) if (p.nx != null) { p.x = p.nx; p.v = p.nv; } } else { S.tick(dt); this.evs.push(...S.drain()); }
-    if ((this.snap -= dt) <= 0 || S.over) { this.snap = Math.max(0, this.snap + SNAP); this.broadcast('s', Wire.pack(S, this.wait > 0 ? -this.wait : S.t, this.evs)); this.evs = []; }
+    if ((this.snap -= dt) <= 0 || S.over) { this.snap = Math.max(0, this.snap + SNAP); this.broadcast(...this.wire.next(S, this.wait > 0 ? -this.wait : S.t, this.evs)); this.evs = []; }
     if (S.over) this.finish();
   }
   finish() {

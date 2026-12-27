@@ -83,8 +83,9 @@ const Engine = (() => {
         e.id = ids(); e.x = roofX(S.G, e.u, e.v); e.y = roofY(S.G, e.v); S.eggs.push(e); h.lay = S.t; h.st = 'up'; h.left = .45; ev('lay', { x: e.x, y: e.y, kind: e.kind }); return false; });
     }
     // মুরগি: হাঁটে, দাঁড়ায়, ঠোকর দেয়, নিচু হয়ে ডিম পাড়ে, গা ঝাড়া দেয়। কাছাকাছি এলে ঘুরে যায়
+    const henPace = () => (S.G.wide ? 62 : 27) * (.75 + level.roll * .35) * (level.wind ? .55 : level.tone === 'night' ? .7 : 1) / S.G.span;
     function hens(dt) {
-      const G = S.G, calm = level.wind ? .55 : level.tone === 'night' ? .7 : 1, sp = (G.wide ? 62 : 27) * (.75 + level.roll * .35) * calm / G.span, sep = G.sep / G.span;
+      const G = S.G, sp = henPace(), sep = G.sep / G.span;
       for (const h of S.hens) {
         h.left -= dt;
         if (h.st === 'walk') {
@@ -181,6 +182,7 @@ const Engine = (() => {
       if (S.t >= level.time) end('time');
     }
     S.move = move; let acc = 0;
+    Object.defineProperty(S, 'henPace', { get: henPace });
     S.tick = dt => { acc += Math.min(dt, .1); while (acc >= STEP) { acc -= STEP; step(STEP); } };
     S.drain = () => { const e = S.events; S.events = []; return e; };
     // পর্দার মাপ বদলালে সব কিছু নতুন মাপে সরে

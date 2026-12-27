@@ -4,7 +4,7 @@ const [code, n = 2, sec = 300, url = 'http://localhost:2567'] = process.argv.sli
 (async () => {
   const men = []; let S = null, s = null;
   for (let i = 0; i < +n; i++) { const room = await new Client(url).joinById(code, { who: WHO[i][0], name: WHO[i][1] }), m = { room, x: 400 + i * 200, to: 400 + i * 200 }; men.push(m); room.onMessage('room', () => {}); room.onMessage('end', () => { if (!i) S = null; });
-    room.onMessage('go', g => { if (!i) { s = null; S = Engine.create(Levels.team(g.size, g.round), G, g.seed, ['a', 'b']); } }); room.onMessage('s', q => { if (!i) s = Wire.open(q); }); room.onLeave(() => process.exit(0)); }
+    room.onMessage('go', g => { if (!i) { s = null; S = Engine.create(Levels.team(g.size, g.round), G, g.seed, ['a', 'b']); } }); room.onMessage('s', q => { if (!i) s = Wire.open(q); }); room.onMessage('d', q => { if (!i && s && S) Wire.apply(s, q, S); }); room.onLeave(() => process.exit(0)); }
   console.log(n + ' জন ঢুকেছে');
   setInterval(() => { if (!S || !s) return; const me = m => s.ps.find(p => p.id === m.room.sessionId), free = new Set(men.filter(me)), human = s.ps.filter(p => p.on && !men.some(m => m.room.sessionId === p.id));
     for (const m of free) { const k = me(m).n; if (k >= 8 || (m.dump && k)) { m.dump = 1; m.to = G.crate; free.delete(m); } else m.dump = 0; }
