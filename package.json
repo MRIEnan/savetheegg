@@ -1,0 +1,27 @@
+{
+  "name": "dim-bachao",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ডিম বাঁচাও: গেম আর live সার্ভার",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "node tools/build.js",
+    "migrate": "node server/migrate.js",
+    "test": "node tests/levels.test.js 40 && node tests/hens.test.js && node tests/team.test.js && node tests/live.test.js && node tests/db.test.js"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.31",
+    "@colyseus/schema": "^5.0.53",
+    "@colyseus/ws-transport": "^0.18.5",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "^0.18.11",
+    "@neon/config": "^1.20.0",
+    "@neon/env": "^2.2.1"
+  }
+}

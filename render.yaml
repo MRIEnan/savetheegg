@@ -1,0 +1,16 @@
+# Render-এর জন্য: live গেম সার্ভার (ফ্রি প্ল্যান)
+services:
+  - type: web
+    name: dim-bachao
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --omit=dev && npm run build && npm run migrate
+    startCommand: npm start
+    healthCheckPath: /health
+    # দুটোর মান Render নিজে চাইবে, Neon-এর পাতা বা .env.local থেকে বসাতে হবে। এই ফাইলে কখনো লিখবেন না
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false

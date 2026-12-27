@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>ডিম বাঁচাও</title>
+<meta name="claude:search" content="একটা ব্রাউজার গেম। টিনের চাল থেকে গড়িয়ে পড়া মুরগির ডিম নেটের ঝুড়িতে ধরতে হয়। গ্রামের উঠানে ২০টা লেভেল, পাঁচ রকম আবহাওয়া, কাক আর বিড়ালের ঝামেলা। Egg catching arcade game in Bangla, drawn like rickshaw paint, for phone touch and computer keyboard or mouse.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Galada&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" aria-label="খেলার মাঠ"></canvas>
+  <div id="hud" hidden></div>
+  <div id="note" role="status"></div>
+  <button id="hush" type="button" hidden>হুশ!</button>
+  <button id="tug" type="button" hidden>চাদর</button>
+  <main id="ui"><h1 class="logo">ডিম বাঁচাও!</h1></main>
+</div>
+<script src="js/engine.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/render.js"></script>
+<script src="js/config.js"></script>
+<script src="js/wire.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
