@@ -22,7 +22,7 @@
 
   let G, S, cur = 0, mode = 'home', demo = true, touch = matchMedia('(pointer:coarse)').matches, noteT = 0, hudKey = '';
   let live = false, server = false, size = 3, code = '', result2 = null, count = 9, ended = null, lostT = 0, where = ''; // live: বন্ধুদের সাথে খেলা চলছে
-  const keys = {}, open = i => D.all || i === 0 || !!D.stars[i - 1], nameOf = w => PEOPLE.find(p => p[0] === w)[1], total = () => Object.values(D.stars).reduce((a, b) => a + b, 0);
+  const keys = {}, peek = () => !!window.PREVIEW && D.all, open = i => peek() || i === 0 || !!D.stars[i - 1], nameOf = w => PEOPLE.find(p => p[0] === w)[1], total = () => Object.values(D.stars).reduce((a, b) => a + b, 0);
   const wx = i => WEATHER[Math.floor(i % EACH / 4)][0], landOf = i => Math.floor(i / EACH), starsIn = p => { let n = 0; for (let i = p * EACH; i < (p + 1) * EACH; i++) n += D.stars[i] || 0; return n; }, frontier = () => { for (let i = 0; i < list.length; i++) if (!D.stars[i]) return i; return list.length - 1; };
 
   // পর্দার মাপ অনুযায়ী ফোন বা চওড়া মাঠ
@@ -58,7 +58,7 @@
     show(`<div class="page"><div class="trim">${Art.trim(2200)}</div><div class="head"><button type="button" class="round" data-act="home" aria-label="ফিরে যাও">${backI}</button><h1>কোথায় খেলবে?</h1><span class="pill">${star(1, 22)}${bn(total())}/${bn(list.length * 3)}</span></div>
 <div class="lands">${PLACES.map((q, p) => { const ok = open(p * EACH), n = starsIn(p); return `<button type="button" class="land ${ok ? '' : 'lock'} ${ok && p === at ? 'now' : ''}" style="background:${q[3]}" data-act="place" data-i="${p}" ${ok ? '' : 'disabled'}>${thumb(p, 'day')}<span><b>${q[1]}</b><small>লেভেল ${bn(p * EACH + 1)}–${bn((p + 1) * EACH)}</small><em>${q[2]}</em><i>${ok ? star(n > 0, 20) + bn(n) + '/' + bn(EACH * 3) : lockI + 'লেভেল ' + bn(p * EACH) + ' জিতলে খুলবে'}</i></span></button>`; }).join('')}</div>${allBox()}</div>`);
   }
-  const allBox = () => `<label class="all" for="all"><input id="all" type="checkbox" ${D.all ? 'checked' : ''}>দেখার জন্য সব লেভেল খোলা রাখো</label>`;
+  const allBox = () => !window.PREVIEW ? '' : `<label class="all" for="all"><input id="all" type="checkbox" ${D.all ? 'checked' : ''}>দেখার জন্য সব লেভেল খোলা রাখো</label>`;
   const inLand = p => { for (let i = p * EACH; i < (p + 1) * EACH; i++) if (!D.stars[i] && open(i)) return i; return p * EACH; };
   function map(sel = open(cur) ? cur : frontier()) {
     if (!demo || S.over || where) begin(0, true); mode = 'map'; cur = sel; const P = landOf(sel), first = P * EACH; say(''); hushB.hidden = true; const L = list[sel], st = D.stars[sel];
