@@ -14,3 +14,6 @@ services:
         sync: false
       - key: DATABASE_URL_UNPOOLED
         sync: false
+      # Google Cloud-এর OAuth Client ID। এটা গোপন কিছু না, তবে না থাকলে লগইন আর সেরা তালিকা বন্ধ থাকে
+      - key: GOOGLE_CLIENT_ID
+        sync: false

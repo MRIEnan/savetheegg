@@ -1,17 +1,21 @@
 // একটা ঘর: অপেক্ষার উঠান, খেলা, ফল। ডিমের হিসাব সার্ভারই রাখে, খেলোয়াড় শুধু নিজের জায়গা জানায়
 const { Room, ServerError, matchMaker } = require('@colyseus/core');
-const Engine = require('../game/js/engine.js'), Levels = require('../game/js/levels.js'), Wire = require('../game/js/wire.js'), DB = require('./db.js');
-const FIELD = Engine.geo(true, 1440, 810), WHO = ['bablu', 'tuni', 'nana', 'shapla', 'montu'], NAME = ['বাবলু', 'টুনি', 'নানা', 'শাপলা', 'মন্টু'];
+const Engine = require('../game/js/engine.js'), Levels = require('../game/js/levels.js'), Wire = require('../game/js/wire.js'), DB = require('./db.js'), { whoIs, tidy } = require('./api.js');
+const FIELD = Engine.geo(true, 1440, 810);
 const COUNT_IN = 3, SNAP = 1 / 15, KEEP = 20, IDLE = 20 * 60, MAX_ROOMS = +process.env.MAX_ROOMS || 40;
 const used = new Set(), num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : null;
-const tidy = (o = {}) => { const who = WHO.includes(o.who) ? o.who : WHO[0]; return { who, name: [...String(o.name || '').replace(/[\p{C}<>&"'`]/gu, '').trim()].slice(0, 12).join('') || NAME[WHO.indexOf(who)] }; };
 
 class Yard extends Room {
+  // ঢুকে থাকা খেলোয়াড় চেনা। ডেটাবেস আটকালে অতিথি হিসেবেই ঢোকে, খেলা থামে না
+  static async onAuth(token, o, c) {
+    let t; const h = c && c.headers, k = h && (h.get ? h.get('cookie') : h.cookie), p = await Promise.race([whoIs(k).catch(() => null), new Promise(r => { t = setTimeout(r, 4000); })]);
+    clearTimeout(t); return { player: p ? p.id : 0 };
+  }
   onCreate(o) {
     if (used.size >= MAX_ROOMS) throw new ServerError(4503, 'busy');
     let code; do code = String(1000 + Math.floor(Math.random() * 9000)); while (used.has(code)); used.add(code); this.code = code;
     this.roomId = code; this.setPrivate(true); this.maxClients = num(o && o.max, 2, 5) || 3; this.maxMessagesPerSecond = 80; this.patchRate = null;
-    this.men = new Map(); this.host = null; this.phase = 'lobby'; this.round = 0; this.S = null; this.idle = 0; this.evs = []; this.snap = 0;
+    this.men = new Map(); this.ids = new Map(); this.host = null; this.phase = 'lobby'; this.round = 0; this.S = null; this.idle = 0; this.evs = []; this.snap = 0;
     const on = (type, fn) => this.onMessage(type, (c, m) => { const p = this.men.get(c.sessionId); if (p) { this.idle = 0; fn(p, m); } });
     on('m', (p, m) => { const q = this.body(p); if (!q || !Array.isArray(m)) return; const x = num(m[0], FIELD.min, FIELD.max), v = num(m[1], -FIELD.fast, FIELD.fast); if (x != null && v != null) { q.nx = x; q.nv = v; } });
     on('hush', p => { const q = this.body(p); if (q && this.wait <= 0) this.S.hush(q); });
@@ -26,7 +30,7 @@ class Yard extends Room {
   body(p) { return this.phase === 'play' && this.S && this.S.ps.find(q => q.id === p.id && q.on); }
   tell() { this.broadcast('room', { code: this.code, host: this.host, max: this.maxClients, phase: this.phase, round: this.round, tone: Levels.team(2, this.round).tone, men: [...this.men.values()], plan: [2, 3, 4, 5].map(n => { const L = Levels.team(n, this.round); return [L.goal, L.lives]; }) }); }
 
-  onJoin(c, o) { this.men.set(c.sessionId, { id: c.sessionId, away: false, ...tidy(o || {}) }); if (!this.host) this.host = c.sessionId; this.idle = 0; this.tell(); }
+  onJoin(c, o) { if (c.auth && c.auth.player) this.ids.set(c.sessionId, c.auth.player); this.men.set(c.sessionId, { id: c.sessionId, away: false, ...tidy(o || {}) }); if (!this.host) this.host = c.sessionId; this.idle = 0; this.tell(); }
   onDrop(c) { this.gone(c.sessionId, false); this.allowReconnection(c, KEEP).catch(() => {}); } // জায়গা ২০ সেকেন্ড রাখা থাকে
   onReconnect(c) { const p = this.men.get(c.sessionId); if (!p) return; p.away = false; const q = this.S && this.S.ps.find(q => q.id === p.id); if (q) q.on = true; this.tell(); if (this.phase === 'play' && q) { c.send('go', this.brief()); this.wire.fresh(); } }
   onLeave(c) { this.gone(c.sessionId, true); }
@@ -62,7 +66,7 @@ class Yard extends Room {
     const info = id => this.crew.find(q => q.id === id), list = left.map(p => ({ id: p.id, name: info(p.id).name, who: info(p.id).who, got: p.got, title: titles.get(p.id) || 'দলের ভরসা' })).sort((a, b) => b.got - a.got);
     this.broadcast('end', { win, why: S.over, saved: S.saved, goal: S.level.goal, broken: S.broken, stars: S.stars, coins, list }, { afterNextPatch: false });
     // পেছনে জমা হয়, খেলা কখনো ডেটাবেসের জন্য থামে না
-    const size = this.first; DB.saveMatch({ size, round: this.round, win, saved: S.saved, goal: S.level.goal, broken: S.broken, seconds: S.t, crew: list.map(({ id, ...p }) => p) }).then(r => { if (r) this.broadcast('rank', { place: r.place, of: r.of, size }); }).catch(e => console.error('ফল জমা হয়নি:', e.message));
+    const size = this.first; DB.saveMatch({ team: left.map(p => this.ids.get(p.id)).filter(Boolean), coins, size, round: this.round, win, saved: S.saved, goal: S.level.goal, broken: S.broken, seconds: S.t, crew: list.map(({ id, ...p }) => p) }).then(r => { if (r) this.broadcast('rank', { place: r.place, of: r.of, size }); }).catch(e => console.error('ফল জমা হয়নি:', e.message));
     this.phase = 'lobby'; this.round++; this.S = null; this.idle = 0; this.tell();
   }
 }

@@ -24,7 +24,7 @@
 1. **GitHub:** এই ফোল্ডারটা একটা repository-তে তুলুন। `node_modules` নিজে থেকেই বাদ থাকবে।
 2. **Render:** New → Blueprint → repository বাছুন। `render.yaml` থেকে সব সেটিং নিজেই নেবে (ফ্রি প্ল্যান, সিঙ্গাপুর)। শেষে একটা ঠিকানা পাবেন, যেমন `https://dim-bachao.onrender.com`। এটা খুললেই পুরো গেম চলবে।
    - Render দুটো গোপন মান চাইবে: `DATABASE_URL` আর `DATABASE_URL_UNPOOLED`। এই ফোল্ডারের `.env.local` ফাইল থেকে কপি করে শুধু Render-এর ঘরে বসান, কোথাও পাঠাবেন না।
-3. **Vercel:** যেন পাতা সাথে সাথে খোলে।
+3. **Vercel (এখন দরকার নেই):** যেন পাতা সাথে সাথে খোলে। তবে পাতা Vercel-এ দিলে Google লগইন আর সেরা তালিকা বন্ধ থাকবে, কারণ সেগুলো শুধু Render-এর ঠিকানায় চলে।
    - `game/js/config.js`-এ Render-এর ঠিকানা বসান:
 
      ```js
@@ -34,7 +34,26 @@
    - Vercel-এ একই repository যোগ করুন। Root Directory: `game`, Framework: Other, Build Command ফাঁকা।
 4. **cron-job.org:** প্রতি ১০ মিনিটে `https://আপনার-ঠিকানা.onrender.com/health` খুলতে বলুন। তাহলে সার্ভার ঘুমাবে না।
 
+## গ. Google লগইন আর সেরা তালিকা
+
+`GOOGLE_CLIENT_ID` না বসানো পর্যন্ত লগইন আর সেরা তালিকার বোতাম দেখা যায় না, বাকি গেম আগের মতোই চলে।
+
+1. https://console.cloud.google.com খুলে নতুন project বানান, নাম `Dim Bachao`।
+2. **Google Auth Platform** → **Get started**: App name `ডিম বাঁচাও`, support email আপনার, Audience **External**। লোগো দেবেন না, দিলে Google-এর আলাদা যাচাই লাগতে পারে।
+3. **Audience** পাতায় **Publish app** চাপুন। না চাপলে শুধু আপনার লিখে দেওয়া test user-রাই ঢুকতে পারবে।
+4. **Clients** → **Create client** → **Web application**। **Authorized JavaScript origins**-এ এই তিনটা যোগ করুন, শেষে `/` দেবেন না:
+   - `https://dim-bachao.onrender.com`
+   - `http://localhost`
+   - `http://localhost:2567`
+5. **Client ID** কপি করুন (শেষে `.apps.googleusercontent.com`)। এটা গোপন নয়। **Client secret** লাগবে না, সেটা কোথাও দেবেন না।
+6. Render → `dim-bachao` → **Environment** → `GOOGLE_CLIENT_ID` নামে ওই মান যোগ করে সেভ করুন।
+7. নিজের কম্পিউটারেও চাইলে `.env.local` ফাইলে নতুন লাইনে লিখুন: `GOOGLE_CLIENT_ID=আপনার-মান`
+
+Google-এ সেটিং বদলালে চালু হতে কয়েক মিনিট থেকে কয়েক ঘণ্টা লাগতে পারে।
+
 ## সীমা
+
+- একা খেলা ব্রাউজারে চলে। সার্ভার অসম্ভব ফল আটকায় (এত কম সময়ে এত ডিম), কিন্তু খুব কৌশলী কেউ সম্ভব সীমার ভেতরে নকল ফল পাঠাতে পারে। দলের খেলার হিসাব পুরোটা সার্ভার রাখে, সেখানে ভুয়া সংখ্যা পাঠানো যায় না।
 
 - এক ঘরে ২ থেকে ৫ জন, একসাথে সর্বোচ্চ ৪০টা ঘর (`server/yard.js`)। ফ্রি সার্ভারে আসলে কত ঘর আরামে চলে, তা চালু করার পর মেপে দেখতে হবে।
 - সার্ভার রিস্টার্ট হলে চলতি ঘরগুলো মুছে যায়।

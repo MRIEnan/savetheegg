@@ -1,0 +1,68 @@
+// লগইন, অগ্রগতি আর সেরা তালিকার ঠিকানাগুলো: /api/...
+const crypto = require('crypto'), express = require('express'), { createRemoteJWKSet, jwtVerify } = require('jose'), DB = require('./db.js'), Levels = require('../game/js/levels.js');
+const CLIENT = process.env.GOOGLE_CLIENT_ID || '', ON = DB.on && !!CLIENT, live = !!process.env.RENDER, COOKIE = 'dim', WHO = ['bablu', 'tuni', 'nana', 'shapla', 'montu'], NAME = ['বাবলু', 'টুনি', 'নানা', 'শাপলা', 'মন্টু'];
+// পরীক্ষায় নকল Google বসানো যায়, তবে শুধু নিজের কম্পিউটারে
+const KEYS = createRemoteJWKSet(new URL((!live && process.env.TEST_GOOGLE_KEYS) || 'https://www.googleapis.com/oauth2/v3/certs'));
+const hashOf = t => crypto.createHash('sha256').update(t).digest('hex'), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : null;
+const tidy = (o = {}) => { const who = WHO.includes(o.who) ? o.who : WHO[0]; return { who, name: [...String(o.name || '').replace(/[\p{C}<>&"'`]/gu, '').trim()].slice(0, 12).join('').trim() || NAME[WHO.indexOf(who)] }; };
+const tokenIn = h => { const m = /(?:^|;\s*)dim=([\w-]{43})(?:;|$)/.exec(h || ''); return m && m[1]; };
+// কুকি থেকে খেলোয়াড়। না থাকলে null, মানে অতিথি
+const whoIs = async cookie => { const t = ON && tokenIn(cookie); return t ? DB.byHash(hashOf(t)) : null; };
+// ব্রাউজারে জমা কয়েন আর তারা, যেগুলো অ্যাকাউন্টে যোগ হবে
+const bag = g => {
+  if (!g || typeof g !== 'object' || !/^[\w-]{8,40}$/.test(g.id)) return null;
+  const stars = {}; for (const [k, v] of Object.entries(g.stars || {})) if (/^\d{1,3}$/.test(k) && +k < Levels.list.length && int(v, 1, 3)) stars[+k] = v;
+  return { id: g.id, coins: int(g.coins, 0, 100000) || 0, stars };
+};
+
+// একই জায়গা থেকে অল্প সময়ে অনেক অনুরোধ আটকায়
+const hits = new Map(); setInterval(() => hits.clear(), 60000).unref();
+const limit = n => (q, r, next) => { const k = q.method + q.path + q.ip, c = (hits.get(k) || 0) + 1; hits.set(k, c); return c > n ? r.status(429).json({ error: 'slow' }) : next(); };
+const safe = fn => (q, r) => fn(q, r).catch(e => { console.error('api', q.path, e.message); if (!r.headersSent) r.status(503).json({ error: 'db' }); });
+const mine = fn => safe(async (q, r) => { const p = await whoIs(q.headers.cookie); return p ? fn(q, r, p) : r.status(401).json({ error: 'guest' }); });
+const put = (r, t, age) => r.cookie(COOKIE, t, { httpOnly: true, secure: live, sameSite: 'lax', path: '/', ...(age == null ? {} : { maxAge: age }) });
+
+// একা খেলা ব্রাউজারে চলে, তাই সার্ভার শুরুর সময় মনে রাখে আর দেখে এত সময়ে এত ডিম সম্ভব কিনা
+const runs = new Map(); setInterval(() => { for (const [k, v] of runs) if (Date.now() - v.at > 36e5) runs.delete(k); }, 300000).unref();
+function judge(run, b) {
+  const L = Levels.list[run.level], sec = (Date.now() - run.at) / 1000, eggs = int(b.eggs, 0, 1000), gold = int(b.gold, 0, 1000), stars = int(b.stars, 0, 3), win = b.win === true;
+  if (eggs == null || gold == null || stars == null) return null;
+  const most = Math.min(sec, L.time) / (Math.min(...L.gap) * .85) + 3, points = eggs + gold * 4; // সোনালি ডিম ৫ পয়েন্ট
+  if (eggs > most || gold > eggs || (gold && !L.gold) || (win ? points < L.goal || !stars : stars)) return null;
+  return { level: run.level, win, eggs, stars, seconds: Math.min(sec, 3600), coins: win ? points + stars * 5 : 0 };
+}
+
+const api = express.Router(); api.use(express.json({ limit: '8kb' }));
+// অন্য সাইট থেকে কেউ খেলোয়াড়ের হয়ে কিছু পাঠাতে পারে না
+api.use((q, r, next) => {
+  r.set('Cache-Control', 'no-store'); if (q.method === 'GET') return next();
+  let same = false; try { same = new URL(q.headers.origin).host === q.headers.host; } catch (e) { /* origin নেই */ }
+  return same ? next() : r.status(403).json({ error: 'origin' });
+});
+api.get('/me', limit(60), safe(async (q, r) => r.json(ON ? { google: CLIENT, me: await whoIs(q.headers.cookie) } : { google: null, me: null })));
+api.use((q, r, next) => ON ? next() : r.status(404).json({ error: 'off' }));
+api.post('/login', limit(15), safe(async (q, r) => {
+  const b = q.body || {}; let sub;
+  try { sub = (await jwtVerify(String(b.credential || ''), KEYS, { issuer: ['https://accounts.google.com', 'accounts.google.com'], audience: CLIENT, algorithms: ['RS256'], requiredClaims: ['sub', 'exp'] })).payload.sub; }
+  catch (e) { console.error('লগইন:', e.code || e.message); return r.status(401).json({ error: 'google' }); }
+  const t = crypto.randomBytes(32).toString('base64url'), days = b.keep ? 90 : 2, out = await DB.login(sub, { ...tidy(b), guest: bag(b.guest) }, hashOf(t), days);
+  put(r, t, b.keep ? days * 864e5 : null); return r.json(out);
+}));
+api.post('/logout', limit(30), safe(async (q, r) => { const t = tokenIn(q.headers.cookie); if (t) await DB.logout(hashOf(t)); put(r, '', 0); r.json({ ok: true }); }));
+api.post('/me', limit(40), mine(async (q, r, p) => { const me = await DB.rename(p.id, tidy(q.body)); DB.fresh(); r.json({ me }); }));
+api.post('/sync', limit(30), mine(async (q, r, p) => { const g = bag(q.body); return g ? r.json({ me: await DB.sync(p.id, g) }) : r.status(400).json({ error: 'bad' }); }));
+// একজনের একবারে একটাই খেলা
+api.post('/run', limit(60), mine(async (q, r, p) => {
+  const level = int((q.body || {}).level, 0, Levels.list.length - 1); if (level == null) return r.status(400).json({ error: 'bad' });
+  for (const [k, v] of runs) if (v.player === p.id) runs.delete(k); const id = crypto.randomUUID(); runs.set(id, { player: p.id, level, at: Date.now() }); return r.json({ run: id });
+}));
+api.post('/run/end', limit(60), mine(async (q, r, p) => {
+  const b = q.body || {}, run = runs.get(b.run); if (!run || run.player !== p.id) return r.status(410).json({ error: 'gone' });
+  runs.delete(b.run); const v = judge(run, b); if (!v) return r.status(422).json({ error: 'odd' });
+  const me = await DB.saveRun(p.id, v); DB.fresh(); return r.json({ me });
+}));
+api.get('/board', limit(90), safe(async (q, r) => {
+  const kind = q.query.kind === 'team' ? 'team' : 'solo', when = ['week', 'all', 'friends'].includes(q.query.when) ? q.query.when : 'week', size = int(+q.query.size, 2, 5) || 3, p = await whoIs(q.headers.cookie);
+  return r.json(when === 'friends' && !p ? { top: [], me: null } : await DB.board(kind, when, size, p ? p.id : null));
+}));
+module.exports = { api, whoIs, tidy };

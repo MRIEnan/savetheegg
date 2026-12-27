@@ -141,3 +141,22 @@ input[type=text]:focus-visible{outline:4px solid #16a3a0;outline-offset:1px}
 @media(min-width:900px) and (min-height:560px){#tug{right:28px;bottom:150px;height:62px;min-width:104px;font-size:23px;border-radius:31px}.home .go .link{font-size:19px;min-height:42px}.duo{gap:24px;margin-top:34px}.duo h2{font-size:30px}.lob{--man:min(30vh,280px);gap:18px}.codebox b{font-size:56px}.tag{font-size:20px}}
 @media(max-height:500px) and (orientation:landscape){#tug{bottom:88px;right:10px;height:44px;font-size:17px}.lob{--man:96px;gap:7px}.codebox{padding:4px 14px 8px}.codebox b{font-size:30px}.codebox .btn{min-height:40px}.goal{padding:3px 14px}.men small{min-height:0;line-height:1.2}.rank{padding:2px 0}.home .go .link{min-height:28px;font-size:14px}.nums button,input[type=text]{height:44px}.nums{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){#hush,#tug.beat{animation:none} }
+/* ঢোকা আর সেরা তালিকা */
+.links{grid-column:1/-1;display:flex;justify-content:center;gap:10px}
+.enter{display:grid;gap:10px}#gbtn{display:flex;justify-content:center;align-items:center;min-height:46px;color-scheme:light}.enter .all{margin:0}.enter .mini{margin:0}
+.why{display:grid;gap:8px;border-top:3px solid #e6dcea;padding-top:12px}.why b{font:700 20px/1.2 var(--ui)}.why span{display:flex;align-items:center;gap:12px}
+.box .link.out{color:#fff}#seat{min-height:8px;text-align:center}button.goal{border:0;font:600 17px/1.4 'Hind Siliguri',sans-serif}.win .link,.lose .link{font-weight:600}
+.best{background:#8fd6f0}.best.team{background:#8fd9cf}.bar{display:flex;flex-wrap:wrap;gap:10px;max-width:1240px;margin:0 auto 12px}
+.seg{display:flex;flex:1 1 100%;border:3px solid var(--ink);border-radius:16px;overflow:hidden;background:#fff}.seg button{flex:1;min-height:44px;padding:2px 8px;border:0;background:none;font-size:18px}.seg button+button{border-left:3px solid var(--ink)}.seg [aria-pressed=true]{background:var(--yellow)}
+.seg button:focus-visible{outline-offset:-5px}
+.rowsin{display:grid;gap:12px;max-width:1240px;margin:auto;justify-items:center}.list{display:grid;gap:12px;width:100%;max-width:640px;align-content:start}
+.pod{position:relative;width:min(100%,360px)}.pod svg{display:block;width:100%;height:auto;overflow:visible}.pod>div{position:absolute;width:31%;text-align:center;transform:translateX(-50%)}.pod b{display:block;font:800 21px/1.2 var(--ui)}.pod .tag{font-size:15px;padding:2px 8px 1px}
+.on0{left:50%;top:64%}.on1{left:18.3%;top:71%}.on2{left:81.7%;top:76.5%}
+.box .logo{font-size:clamp(54px,13vmin,104px)}
+.tab{padding:2px 14px 2px 6px}.row{display:flex;align-items:center;gap:9px;min-height:50px;font-size:18px}.row+.row{border-top:2px solid #e6dcea}.row i{width:42px;text-align:center;font:800 21px/1 var(--ui)}.row span{flex:1;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.row small{display:block;font-weight:400;font-size:14px}.row b{font:800 24px/1 var(--ui)}.row.me{background:#ffe9ab;margin:0 -14px 0 -6px;padding:0 14px 0 6px;border-radius:12px}.tab.mine{background:var(--yellow)}.mine .row.me{background:none}
+.row .faces{display:flex;flex:none}.faces svg+svg{margin-left:-14px}
+.ask{display:grid;gap:10px}.ask h2{font-size:24px}.crew{text-align:center}.crew h2{font-size:26px}.crew svg{height:min(20vh,190px);max-width:100%;margin-top:8px}
+@media(orientation:portrait){.crew svg{height:min(15vh,150px)}.pod{width:min(86%,300px)}}
+@media(orientation:landscape){.seg{flex:1 1 0}.rowsin{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:32px;align-items:center}.rowsin>.list:only-child{grid-column:1/-1;justify-self:center}.pod{width:min(100%,62vh,560px)}.crew svg{height:min(42vh,360px)}}
+@media(min-width:900px) and (min-height:560px){.seg button{min-height:52px;font-size:22px}.bar{margin-bottom:20px}.row{min-height:60px;font-size:20px}.pod b{font-size:30px}.pod .tag{font-size:20px;padding:3px 12px 2px}.crew h2{font-size:36px}.crew p{font-size:21px}.ask{padding:26px 30px}.ask h2{font-size:32px}.ask p{font-size:19px}}
+@media(max-height:500px) and (orientation:landscape){.seg button{min-height:36px;font-size:16px}.bar{margin-bottom:6px}.row{min-height:38px;font-size:16px}.pod .tag{font-size:13px}.pod b{font-size:17px}.enter{gap:5px}.why{padding-top:6px;gap:3px}.ask{gap:5px}.links .link{min-height:28px;font-size:14px}}
