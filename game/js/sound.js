@@ -19,6 +19,7 @@ const Sound = (() => {
     put: () => tone(300, 360, .05, .09, 'sine'), full: () => { tone(330, 330, .09, .1, 'square'); tone(330, 330, .09, .1, 'square', .13); },
     caw: () => { tone(620, 380, .18, .1, 'sawtooth'); tone(600, 360, .2, .1, 'sawtooth', .24); }, steal: () => tone(700, 300, .25, .12, 'sawtooth'),
     meow: () => { tone(520, 820, .16, .09); tone(820, 460, .28, .09, 'triangle', .16); }, trip: () => tone(260, 120, .2, .15),
+    bell: () => [0, .16, .4, .56].forEach(t => tone(2100, 1900, .14, .08, 'sine', t)), coo: () => { tone(420, 520, .18, .09, 'sine'); tone(400, 340, .26, .09, 'sine', .2); }, bump: () => tone(360, 760, .12, .12), tank: () => { tone(880, 600, .3, .13); tone(1320, 900, .2, .07, 'sine'); }, hop: () => tone(1300, 900, .06, .06, 'sine'), squeeze: () => tone(300, 240, .12, .08),
     hush: () => hiss(.35, .55, 3200), hatch: () => [1500, 1900, 1600].forEach((f, i) => tone(f, f * 1.2, .06, .09, 'sine', i * .09)), chickSave: () => tone(1500, 2100, .12, .12, 'sine'),
     call: () => { tone(500, 800, .12, .1); tone(500, 900, .14, .1, 'triangle', .16); }, sheet: () => { hiss(.2, .3, 900); [523, 784].forEach((f, i) => tone(f, f, .16, .12, 'triangle', i * .09)); }, far: () => tone(300, 220, .16, .1), tick: () => tone(660, 660, .09, .12), go: () => tone(990, 990, .25, .14),
     over: e => (e.why === 'win' ? [523, 659, 784, 1047, 1319] : [392, 330, 262]).forEach((f, i) => tone(f, f, .26, .15, 'triangle', i * .13))

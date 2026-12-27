@@ -1,6 +1,6 @@
 // ছবি: সব চরিত্র আর দৃশ্য SVG কোডে আঁকা। প্রতিটা ফাংশন SVG লেখা ফেরত দেয়।
 const Art = (() => {
-const K = '#2a1230'; // outline ink
+const K = '#2a1230', PL = Places(K); // outline ink
 let uid = 0; const id = p => p + (++uid);
 const f = n => Math.round(n * 10) / 10;
 const g = (x, y, s, inner, flip) => `<g transform="translate(${f(x)} ${f(y)}) scale(${flip ? -s : s} ${s})">${inner}</g>`;
@@ -95,7 +95,7 @@ ${hair}${bk}${arms}`);
 
 // Tin roof seen from the front: ridge at y1, eave at y2
 const ROOF = { day: ['#a9c6dc', '#6f97b8', '#dcebf5'], noon: ['#c3d6e2', '#88a9c0', '#f4fbff'], rain: ['#7593a8', '#4c6a80', '#a5c3d6'], storm: ['#66788c', '#404f63', '#8fa3b6'], night: ['#4d6292', '#2f3f6b', '#7f97c9'] };
-function roof(x0, x1, y1, y2, inset, tone = 'day', n = 13) {
+function roof(x0, x1, y1, y2, inset, tone = 'day', n = 13, nails = true) {
   const [a, b, h] = ROOF[tone], W = x1 - x0, T = W - inset * 2; let s = '', edge = '', out = '';
   for (let i = 0; i < n; i++) {
     const bx = x0 + W * i / n, bw = W / n, tx = x0 + inset + T * i / n, tw = T / n;
@@ -108,7 +108,7 @@ function roof(x0, x1, y1, y2, inset, tone = 'day', n = 13) {
   out += `<path d="M${f(x0 + mi)} ${mid}L${f(x1 - mi)} ${mid}" stroke="${K}" stroke-opacity=".45" stroke-width="3"/><path d="M${f(x0 + mi)} ${mid + 4}L${f(x1 - mi)} ${mid + 4}" stroke="${h}" stroke-width="2.4"/>`;
   const nail = (u, v) => { const yy = y1 + (y2 - y1) * v, ins = inset * (1 - v); return `<circle cx="${f(x0 + ins + (W - ins * 2) * u)}" cy="${f(yy)}" r="4.6" fill="#8a4a22" stroke="${K}" stroke-width="2"/><circle cx="${f(x0 + ins + (W - ins * 2) * u - 1.2)}" cy="${f(yy - 1.4)}" r="1.3" fill="#ffd9b0"/>`; };
   out += `<path d="M${f(x0 + W * .69)} ${y2 - 4}C${f(x0 + W * .7)} ${y2 - 34} ${f(x0 + W * .74)} ${y2 - 44} ${f(x0 + W * .77)} ${y2 - 26}C${f(x0 + W * .8)} ${y2 - 34} ${f(x0 + W * .83)} ${y2 - 16} ${f(x0 + W * .82)} ${y2 - 3}Z" fill="#b5602a" fill-opacity=".55"/>`;
-  out += Engine.nails(W > 600 || many).map(p => nail(...p)).join('');
+  if (nails) out += Engine.nails(W > 600 || many).map(p => nail(...p)).join('');
   out += `<path d="M${x0} ${y2}${edge}" fill="none" stroke="${K}" stroke-width="5" stroke-linejoin="round"/><path d="M${x0} ${y2}L${x0 + inset} ${y1}M${x1} ${y2}L${x1 - inset} ${y1}" stroke="${K}" stroke-width="4"/>`;
   out += `<path d="M${x0 + inset - 8} ${y1 + 5}L${x1 - inset + 8} ${y1 + 5}" stroke="${K}" stroke-width="17" stroke-linecap="round"/><path d="M${x0 + inset - 8} ${y1 + 5}L${x1 - inset + 8} ${y1 + 5}" stroke="${b}" stroke-width="11" stroke-linecap="round"/><path d="M${x0 + inset - 6} ${y1 + 2}L${x1 - inset + 6} ${y1 + 2}" stroke="${h}" stroke-width="3" stroke-linecap="round"/>`;
   return out;
@@ -138,7 +138,7 @@ const coin = (x, y, s = 1) => g(x, y, s, `<circle r="12" fill="#ffc21a" stroke="
 let many = false; // সোজা ফোনে দলের মাঠে পেরেক বেশি
 function scene(o, over = '') {
   many = !!o.many;
-  const { w = 390, h = 844, tone = 'day', still = false, ridge = 196, eave = 392, ground = 664, inset = 30, n = 13, hut = true } = o, t = TONE[tone], a = id('s'), b = id('g'), sc = w / 390;
+  const { w = 390, h = 844, tone = 'day', still = false, ridge = 196, eave = 392, ground = 664, inset = 30, n = 13, hut = true, place = '', part = '' } = o, t = place ? { ...TONE[tone], wall: PL.WALL[place].map(c => PL.tint(c, tone)) } : TONE[tone], pc = { w, h, ridge, eave, ground, K, palm, cloud, t }, a = id('s'), b = id('g'), sc = w / 390;
   let s = `<defs><linearGradient id="${a}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient><linearGradient id="${b}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.gr[0]}"/><stop offset="1" stop-color="${t.gr[1]}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#${a})"/>`;
   if (t.sun) s += `<circle cx="${w * .8}" cy="${ridge - 92}" r="58" fill="${t.sun}" fill-opacity=".45"/><circle cx="${w * .8}" cy="${ridge - 92}" r="36" fill="${t.sun}"/>`;
   if (tone === 'night') { s += `<circle cx="${w * .8}" cy="${ridge - 92}" r="30" fill="#fff3c4"/><circle cx="${w * .8 - 12}" cy="${ridge - 98}" r="27" fill="#262b67"/>`; for (let i = 0; i < 26 * sc; i++) s += `<circle cx="${(i * 73) % w}" cy="${(i * 47) % (ridge)}" r="${i % 3 ? 1.4 : 2.4}" fill="#fff"/>`; }
@@ -146,20 +146,28 @@ function scene(o, over = '') {
   if (tone === 'rain' || tone === 'storm') { const c = tone === 'rain' ? ['#4f6d82', '#5f7f94'] : ['#2a2545', '#4a3c60']; for (let i = 0; i < 5 * sc; i++) s += cloud(i * 92, ridge - 118 + (i % 2) * 26, 1.7, c[i % 2]); }
   if (tone === 'storm') s += `<path transform="translate(${w > 600 ? w * .7 : w * .72} ${ridge})" d="M0 -100L-39 -40L-12 -42L-47 14L31 -58L0 -56L31 -100Z" fill="#ffe36b" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>`;
   s += `<path d="M0 ${ridge + 14}C${w * .15} ${ridge - 34} ${w * .3} ${ridge - 10} ${w * .45} ${ridge - 24}C${w * .65} ${ridge - 44} ${w * .8} ${ridge - 6} ${w} ${ridge - 26}V${ground}H0Z" fill="${t.far}"/>`;
+  const fl = place && PL.floor(place, pc); // part: 'back' মানে ঘর ছাড়া, 'hut' মানে শুধু ঘর (নৌকা আলাদা দোলে)
+  if (place) s += PL.tint(PL.bg(place, pc), tone) + (fl ? PL.tint(fl, tone) : `<rect y="${ground - 40}" width="${w}" height="${h - ground + 40}" fill="url(#${b})"/>`); else {
   s += palm(w * .06, ridge + 60, .86, t.mid) + palm(w * .93, ridge + 70, .74, t.mid);
   s += `<path d="M0 ${ridge + 60}C${w * .1} ${ridge + 20} ${w * .16} ${ridge + 60} ${w * .2} ${ridge + 90}H${w * .8}C${w * .86} ${ridge + 40} ${w * .94} ${ridge + 30} ${w} ${ridge + 56}V${ground}H0Z" fill="${t.mid}"/>`;
-  s += `<rect y="${ground - 40}" width="${w}" height="${h - ground + 40}" fill="url(#${b})"/>`;
-  const W0 = w; if (hut) { const w = hut.w || W0; if (hut.x) s += `<g transform="translate(${hut.x} 0)">`;
+  s += `<rect y="${ground - 40}" width="${w}" height="${h - ground + 40}" fill="url(#${b})"/>`; }
+  if (part === 'hut') s = '';
+  const W0 = w; if (hut && part !== 'back') { const w = hut.w || W0, hc = { ...pc, w }, sway = place === 'ghat' && !part; s += `<g transform="translate(${hut.x || 0} 0)${sway ? ` rotate(-3 ${w / 2} ${ground})` : ''}">`;
     const wx = 26, ww = w - 52, m = Math.round(ww / 17); let wl = '';
     for (let i = 0; i < m; i++) { const x = wx + ww * i / m, bw = ww / m; wl += `<rect x="${f(x)}" y="${eave - 10}" width="${f(bw)}" height="${ground - eave + 10}" fill="${i % 2 ? t.wall[0] : t.wall[1]}"/><path d="M${f(x + bw * .3)} ${eave}V${ground}" stroke="${t.wall[2]}" stroke-width="2.6"/><path d="M${f(x)} ${f(eave + 70 + (i * 37) % 90)}h${f(bw)}M${f(x)} ${f(eave + 170 + (i * 29) % 80)}h${f(bw)}" stroke="${K}" stroke-opacity=".4" stroke-width="2.4"/>`; }
     s += `<rect x="${wx}" y="${eave}" width="${ww}" height="${ground - eave}" fill="${t.wall[0]}"/>${wl}`;
     const lit = tone === 'night', wn = (x) => `<rect x="${x}" y="${eave + 78}" width="70" height="66" fill="${lit ? '#ffcf5a' : '#5a2f1c'}" stroke="${K}" stroke-width="4"/><path d="M${x + 23} ${eave + 78}v66M${x + 47} ${eave + 78}v66" stroke="${K}" stroke-width="4"/><path d="M${x - 5} ${eave + 146}h80" stroke="${K}" stroke-width="10" stroke-linecap="round"/><path d="M${x - 4} ${eave + 145}h78" stroke="${t.wall[2]}" stroke-width="4" stroke-linecap="round"/>`;
+    if (place) s += PL.tint(PL.wall(place, hc), tone); else {
     s += wn(62) + (w > 600 ? wn(w - 132) : '');
-    const dx = w - 142 - (w > 600 ? w * .3 : 0); s += `<rect x="${dx}" y="${eave + 66}" width="82" height="${ground - eave - 66}" fill="#0b7a80" stroke="${K}" stroke-width="4"/><path d="M${dx + 41} ${eave + 66}V${ground}" stroke="${K}" stroke-width="3"/><rect x="${dx + 9}" y="${eave + 82}" width="24" height="${(ground - eave) * .28}" fill="#16a3a0" stroke="${K}" stroke-width="2.4"/><rect x="${dx + 49}" y="${eave + 82}" width="24" height="${(ground - eave) * .28}" fill="#16a3a0" stroke="${K}" stroke-width="2.4"/>`;
+    const dx = w - 142 - (w > 600 ? w * .3 : 0); s += `<rect x="${dx}" y="${eave + 66}" width="82" height="${ground - eave - 66}" fill="#0b7a80" stroke="${K}" stroke-width="4"/><path d="M${dx + 41} ${eave + 66}V${ground}" stroke="${K}" stroke-width="3"/><rect x="${dx + 9}" y="${eave + 82}" width="24" height="${(ground - eave) * .28}" fill="#16a3a0" stroke="${K}" stroke-width="2.4"/><rect x="${dx + 49}" y="${eave + 82}" width="24" height="${(ground - eave) * .28}" fill="#16a3a0" stroke="${K}" stroke-width="2.4"/>`; }
     s += `<rect x="${wx}" y="${eave}" width="${ww}" height="40" fill="${K}" fill-opacity=".36"/><path d="M${wx} ${eave}V${ground}M${wx + ww} ${eave}V${ground}" stroke="${K}" stroke-width="4"/>`;
-    s += `<path d="M${wx - 14} ${ground}H${wx + ww + 14}L${wx + ww + 24} ${ground + 20}H${wx - 24}Z" fill="${t.gr[1]}" stroke="${K}" stroke-width="3.4" stroke-linejoin="round"/>`;
-    s += roof(-14, w + 14, ridge, eave, inset, tone, n); if (hut.x) s += '</g>';
+    if (place === 'pahar') { const y = eave + (ground - eave) * .52, k = Math.round(ww / 85); let q = `<rect x="${wx - 4}" y="${y}" width="${ww + 8}" height="${ground - y + 2}" fill="#2f7750"/><rect x="${wx - 4}" y="${y}" width="${ww + 8}" height="${ground - y + 2}" fill="${K}" fill-opacity=".34"/>`; for (let i = 0; i <= k; i++) q += `<path d="M${wx + ww * i / k} ${y}V${ground + 8}" stroke="${K}" stroke-width="17"/><path d="M${wx + ww * i / k} ${y}V${ground + 6}" stroke="#c9a05a" stroke-width="10"/>`; s += PL.tint(q + `<rect x="${wx - 18}" y="${y - 8}" width="${ww + 36}" height="17" rx="5" fill="#d9a55e" stroke="${K}" stroke-width="3.4"/>`, tone); }
+    else if (place === 'ghat') s += PL.tint(PL.hull(hc), tone);
+    else s += `<path d="M${wx - 14} ${ground}H${wx + ww + 14}L${wx + ww + 24} ${ground + 20}H${wx - 24}Z" fill="${t.gr[1]}" stroke="${K}" stroke-width="3.4" stroke-linejoin="round"/>`;
+    if (place === 'pahar') { const u = w * .2, v = w * .8, mm = ridge + (eave - ridge) * .5; s += roof(-14, w + 14, mm, eave, inset, tone, n) + PL.tint(`<rect x="${u + 14}" y="${mm - 34}" width="${v - u - 28}" height="42" fill="#a98040" stroke="${K}" stroke-width="4"/>`, tone) + roof(u, v, ridge - 10, mm - 16, inset * .6, tone, Math.round(n * .6), false); }
+    else s += roof(-14, w + 14, ridge, eave, inset, tone, n); s += '</g>';
   }
+  if (part === 'hut') return s;
   // ground texture
   for (let i = 0; i < 12 * sc; i++) s += `<ellipse cx="${(i * 97 + 30) % w}" cy="${ground + 44 + (i * 41) % Math.max(30, h - ground - 60)}" rx="${8 + i % 4 * 4}" ry="3" fill="${K}" fill-opacity=".1"/>`;
   s += over;
@@ -173,5 +181,5 @@ function trim(w, h = 18) {
   for (let i = 0; i < n; i++) { const x = i * s + s / 2; o += `<path d="M${f(x - s / 2)} ${h}C${f(x - s / 2)} ${h * .1} ${f(x + s / 2)} ${h * .1} ${f(x + s / 2)} ${h}Z" fill="${C[i % 3]}" stroke="${K}" stroke-width="2"/><circle cx="${f(x)}" cy="${h * .74}" r="${h * .13}" fill="#d81e63"/>`; }
   return svg(w, h, o + `<path d="M0 1.5H${w}" stroke="${K}" stroke-width="3"/>`);
 }
-return { K, hen, egg, chick, splat, basket, person, banana, crate, crow, cat, lantern, coin, scene, svg, trim, TONE };
+return { K, hen, egg, chick, splat, basket, person, banana, crate, crow, cat, lantern, coin, scene, svg, trim, TONE, PL };
 })();

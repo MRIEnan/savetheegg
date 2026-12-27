@@ -1,7 +1,7 @@
 // মালিকের হিসাবের পাতা। সব সংখ্যা /api/stats থেকে আসে, আর সেটা শুধু মালিকের অ্যাকাউন্টে খোলে
 {
   const page = document.getElementById('page'), when = document.getElementById('when'), bn = n => String(n).replace(/\d/g, c => '০১২৩৪৫৬৭৮৯'[c]), esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const SKY = ['সকাল', 'দুপুর', 'বৃষ্টি', 'কালবৈশাখী', 'রাত'], pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const SKY = ['সকাল', 'দুপুর', 'বৃষ্টি', 'কালবৈশাখী', 'রাত'], LAND = ['গ্রাম', 'হাট', 'ঘাট', 'পাহাড়', 'শহর'], pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   const box = (cls, t, inner) => `<section class="${cls}"><h2>${t}</h2>${inner}</section>`, nums = a => `<div class="nums" style="--n:${a.length}">${a.map(([v, t]) => `<div><b>${bn(v)}</b><span>${t}</span></div>`).join('')}</div>`, none = t => `<p class="mute">${t}</p>`;
   const ago = s => s < 60 ? 'এখনই' : s < 3600 ? bn(Math.floor(s / 60)) + ' মিনিট' : s < 86400 ? bn(Math.floor(s / 3600)) + ' ঘণ্টা' : bn(Math.floor(s / 86400)) + ' দিন';
   const split = (a, x, b, y) => { const p = pct(x, x + y); return x + y ? `<div class="split"><div><span>${a} <b>${bn(p)}%</b></span><span>${b} <b>${bn(100 - p)}%</b></span></div><p>${p ? `<i style="flex:${p}"></i>` : '<i style="display:none"></i>'}${p < 100 ? `<i style="flex:${100 - p}"></i>` : ''}</p></div>` : `<div class="split"><div><span>${a} / ${b}</span><span>এখনো নেই</span></div></div>`; };
@@ -17,7 +17,7 @@
       + box('days', 'রোজ কতজন এল', chart(s.days))
       + box('back', 'ফিরে আসছে?', F.fresh ? `<b class="big">${bn(pct(F.back, F.fresh))}%</b><p>গতকালের ${bn(F.fresh)} জন নতুনের ${bn(F.back)} জন আজ আবার এসেছে</p>` : none('গতকাল নতুন কেউ আসেনি'))
       + box('how', 'গত ৭ দিনে কীভাবে খেলে', split('একা', H.solo, 'দলে', H.team) + split('ফোন', H.phone, 'কম্পিউটার', H.pc) + split('অতিথি', H.guest, 'Google', H.google))
-      + box('lv', 'কোন লেভেলে বেশি হারে', s.levels.length ? `<table><thead><tr><th scope="col">লেভেল</th><th scope="col" class="r">খেলেছে</th><th scope="col" class="r">হেরেছে</th><th scope="col" class="r">ছেড়ে গেছে</th></tr></thead><tbody>${s.levels.map(l => `<tr><th scope="row">${bn(l.level + 1)} (${SKY[Math.floor(l.level / 4) % 5]})</th><td class="r">${bn(l.n)}</td><td class="r">${bn(pct(l.lose, l.n))}%</td><td class="r">${bn(pct(l.quit, l.n))}%</td></tr>`).join('')}</tbody></table><p class="mute">গত ৩০ দিন</p>` : none('একটা লেভেল অন্তত ৫ বার খেলা হলে এখানে দেখাবে।'))
+      + box('lv', 'কোন লেভেলে বেশি হারে', s.levels.length ? `<table><thead><tr><th scope="col">লেভেল</th><th scope="col" class="r">খেলেছে</th><th scope="col" class="r">হেরেছে</th><th scope="col" class="r">ছেড়ে গেছে</th></tr></thead><tbody>${s.levels.map(l => `<tr><th scope="row">${bn(l.level + 1)} (${LAND[Math.floor(l.level / 20)]}, ${SKY[Math.floor(l.level / 4) % 5]})</th><td class="r">${bn(l.n)}</td><td class="r">${bn(pct(l.lose, l.n))}%</td><td class="r">${bn(pct(l.quit, l.n))}%</td></tr>`).join('')}</tbody></table><p class="mute">গত ৩০ দিন</p>` : none('একটা লেভেল অন্তত ৫ বার খেলা হলে এখানে দেখাবে।'))
       + box('log', 'এইমাত্র', s.log.length ? `<table><thead><tr><th scope="col">কখন</th><th scope="col">কে</th><th scope="col">কী করল</th></tr></thead><tbody>${s.log.map(e => `<tr><td>${ago(e.ago)}</td><th scope="row">${e.name ? esc(e.name) : 'অতিথি ' + bn(e.n)}</th><td>${did(e)}${e.device === 'phone' ? ', ফোনে' : ''}</td></tr>`).join('')}</tbody></table>` : none('এখনো কিছু হয়নি'));
     when.textContent = P.since ? 'গোনা শুরু ' + bn(P.since.split('-').reverse().join('/')) : '';
   }

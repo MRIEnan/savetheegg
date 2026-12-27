@@ -1,7 +1,7 @@
 // ছবি আঁকা: Art-এর SVG একবার ক্যানভাসে তুলে রাখে, তারপর প্রতি ফ্রেমে শুধু বসায়
 const Render = (() => {
   const cv = document.getElementById('view'), cx = cv.getContext('2d'), K = Art.K, calm = matchMedia('(prefers-reduced-motion:reduce)');
-  let G = null, tone = 'day', who = ['bablu'], sc = 1, back = null, bank = {}, fx = [], shake = 0, T = 0, flash = 0, dark = null, gen = 0;
+  let G = null, hut = null, lean = 0, tone = 'day', who = ['bablu'], sc = 1, back = null, bank = {}, fx = [], shake = 0, T = 0, flash = 0, dark = null, gen = 0;
   const bn = n => String(n).replace(/\d/g, c => '০১২৩৪৫৬৭৮৯'[c]);
   // SVG -> ক্যানভাস; bx: ছবির বাক্স [বাম, উপর, চওড়া, উঁচু]
   function raster(inner, bx, scale, put) {
@@ -11,12 +11,14 @@ const Render = (() => {
   }
   const need = (key, inner, bx, s) => raster(inner, bx, sc * s, o => { bank[key] = o; });
   function load() {
-    gen++; bank = {}; back = null; dark = null;
-    const { wide, w, h, hx, hw, hs, ps, es } = G, t = Art.TONE[tone];
-    let over = wide ? Art.banana(hx - 96, h - 170, 1.25, t.leaf, t.near) + Art.banana(hx + hw + 114, h - 160, 1.35, t.leaf, t.near, 1) : '';
+    gen++; bank = {}; back = null; hut = null; dark = null;
+    const { wide, w, h, hx, hw, hs, ps, es, place } = G, t = Art.TONE[tone];
+    let over = place === 'chhad' ? Art.PL.tint(Art.PL.kite(wide ? 96 : 46, wide ? 190 : 150, wide ? 1.2 : .8, '#d81e63', '#ffc21a') + Art.PL.tank(G.tank.x, G.feet + 4, G.tank.s), tone) : wide && !place ? Art.banana(hx - 96, h - 170, 1.25, t.leaf, t.near) + Art.banana(hx + hw + 114, h - 160, 1.35, t.leaf, t.near, 1) : '';
     if (tone === 'night') over += (wide ? [.28, .72] : [.5]).map(u => `<path d="M${hx + hw * u} ${G.eave}v20" stroke="${K}" stroke-width="3"/>` + Art.lantern(hx + hw * u, G.eave + 32, wide ? 1.3 : 1)).join('');
     if (tone === 'rain') over += `<g fill="#a9d3e6" stroke="${K}" stroke-width="3"><ellipse cx="${hx + hw * .74}" cy="${G.feet + 22}" rx="${wide ? 110 : 52}" ry="${wide ? 15 : 9}"/><ellipse cx="${hx + hw * .36}" cy="${G.feet + 40}" rx="${wide ? 70 : 34}" ry="${wide ? 10 : 7}"/></g>`;
-    raster(Art.scene({ w, h, tone, still: true, ridge: G.ridge, eave: G.eave, ground: G.ground, inset: G.inset, n: G.n, many: G.team, hut: { x: hx, w: hw } }, over), [0, 0, w, h], sc, o => { back = o.c; });
+    const sc0 = { w, h, tone, place, still: true, ridge: G.top, eave: G.eave, ground: G.ground, inset: G.inset, n: G.n, many: G.team, hut: { x: hx, w: hw } }, boat = place === 'ghat';
+    raster(Art.scene({ ...sc0, part: boat ? 'back' : '' }, boat ? '' : over), [0, 0, w, h], sc, o => { back = o.c; }); if (boat) raster(Art.scene({ ...sc0, part: 'hut' }) + over, [-60, 0, w + 120, h], sc, o => { hut = o; });
+    if (place === 'haat') need('van', Art.PL.tint(Art.PL.van(0, 0, 1), tone), [-114, -114, 228, 126], wide ? 1.2 : .62); if (place === 'chhad') need('pigeon', Art.PL.pigeon(0, 0, 1), [-66, -56, 132, 84], es * 1.25);
     for (const k of ['white', 'russet', 'black', 'gold', 'speck']) { need('hen' + k, Art.hen(0, 0, 1, k, { legs: false }), [-72, -136, 144, 144], hs); need('hens' + k, Art.hen(0, 0, 1, k, { shut: 1, legs: false }), [-72, -136, 144, 144], hs); }
     for (const k of ['white', 'gold', 'bad', 'hatch']) need('egg' + k, Art.egg(0, 0, 1, k), [-34, -42, 68, 68], es * 1.1);
     const mix = ['white', 'white', 'white', 'gold', 'white', 'white', 'white'];
@@ -31,7 +33,7 @@ const Render = (() => {
   }
   // মুরগি: পা আলাদা আঁকা হয়, শরীর কোমরের উপর ভর করে নড়ে
   function hen(S, h) {
-    const x = Engine.roofX(G, h.u, h.v), y = Engine.roofY(G, h.v), w = h.pace / 9, walk = h.st === 'walk';
+    const x = Engine.roofX(G, h.u, h.v, h.up), y = Engine.roofY(G, h.v, h.up), w = h.pace / 9, walk = h.st === 'walk';
     let drop = 0, tilt = 0, puff = 0, shut = (T + h.u * 5) % 3.4 < .14;
     if (walk) { drop = -Math.abs(Math.sin(w)) * 3; tilt = Math.sin(w * 2) * .035; }
     else if (h.st === 'peck') tilt = Math.max(0, Math.sin(h.left * 11)) * .62;
@@ -55,7 +57,7 @@ const Render = (() => {
     const f = calm.matches ? 1 : 1 + Math.sin(T * 7) * .02;
     for (const u of G.wide ? [.28, .72] : [.5]) hole(G.hx + G.hw * u, G.eave + 40, (G.wide ? 330 : 215) * f);
     for (const p of S.ps) hole(p.x, G.feet - 80 * G.ps, G.wide ? 210 : G.team ? 80 : 140); for (const e of S.eggs) if (e.kind === 'gold') hole(e.x, e.y, 60);
-    if (S.cat) hole(S.cat.x, G.feet - 40, 34);
+    if (S.cat) hole(S.cat.x, G.feet - 40, 34); if (S.van) hole(S.van.x + S.van.dir * (G.wide ? 90 : 46), G.feet - 40, G.wide ? 130 : 74); if (S.pigeon) hole(S.pigeon.x, S.pigeon.y, G.wide ? 60 : 40);
     cx.drawImage(dark, 0, 0, G.w, G.h);
   }
   function sky(S) {
@@ -68,7 +70,10 @@ const Render = (() => {
       cx.restore();
     }
   }
-  const egg = e => blit('egg' + e.kind, e.x, e.y, G.es, { rot: e.kind === 'gold' ? Math.sin(e.rot) * .3 : e.rot });
+  // নৌকা কাত হলে চাল, মুরগি আর গড়ানো ডিম একসাথে ঘোরে; পড়ন্ত ডিম নামতে নামতে আসল জায়গায় ফেরে
+  const pose = (a, fn) => { if (!a) return fn(); const x = G.hx + G.hw / 2; cx.save(); cx.translate(x, G.ground); cx.rotate(a); cx.translate(-x, -G.ground); fn(); cx.restore(); };
+  const egg = e => pose(lean && e.st !== 'carried' ? lean * (e.st === 'fall' ? Math.max(0, 1 - Math.max(0, e.y - G.eave) / (G.rim - 46 * G.es - G.eave)) : 1) : 0, () => egg0(e));
+  const egg0 = e => blit('egg' + e.kind, e.x, e.y, G.es, { rot: e.kind === 'gold' ? Math.sin(e.rot) * .3 : e.rot });
   // মুখের সামনে দিয়ে এসে ঝুড়ির ভেতরে: ঝুড়ির কিনারার নিচের অংশ আঁকা হয় না
   function dive(e, S) {
     const into = !e.bounced && (S.ps.some(p => p.on !== false && !p.hold && Math.abs(p.x - e.x) < G.half * (G.team ? .5 : 1.05)) || (S.sheet && (e.x - S.sheet.a.x) * (e.x - S.sheet.b.x) < 0)), line = G.rim + 5 * G.ps;
@@ -94,13 +99,15 @@ const Render = (() => {
   function draw(S, dt, menu) {
     T += dt; cx.setTransform(sc, 0, 0, sc, 0, 0); if (back) cx.drawImage(back, 0, 0, G.w, G.h); else { cx.fillStyle = '#8fd6f0'; cx.fillRect(0, 0, G.w, G.h); }
     if (shake > 0) { shake -= dt; if (!calm.matches) cx.translate(Math.sin(T * 70) * shake * 14, 0); }
-    for (const h of S.hens) hen(S, h);
+    lean = S.tilt ? S.tilt(S.t) * (G.wide ? .036 : .062) : 0; if (hut) pose(lean, () => cx.drawImage(hut.c, ...hut.bx));
+    pose(lean, () => { for (const h of S.hens) if (!h.up) hen(S, h); for (const h of S.hens) if (h.up) hen(S, h); });
     for (const e of S.eggs) if (e.st !== 'carried') { if (e.st === 'fall') { // পড়ন্ত ডিম মানুষের সামনে, তাই পরে আঁকা হয়; এখানে শুধু ছায়া
       cx.fillStyle = 'rgba(42,18,48,' + .3 * (1 - Math.max(0, G.feet - e.y) / (G.feet - G.eave)) + ')'; cx.beginPath(); cx.ellipse(e.x, G.feet + 2, 16 * G.es, 5, 0, 0, 7); cx.fill(); } else egg(e); }
     for (const f of fx) if (f.k === 'splat') blit('splat', f.x, G.feet + 2, G.es, { a: Math.min(1, (f.end - T) * 2) });
     blit('crate' + (S.crated ? Math.min(10, 2 * Math.ceil(S.crated / 5)) : 0), G.crate, G.feet - 4, G.ps * .92);
     if (S.chick) blit('chick', G.crate + (G.wide ? 110 : G.team ? 36 : 64), G.feet + 4 - Math.abs(Math.sin(T * 7)) * 6, G.es);
     if (S.cat) { const c = S.cat; blit('cat', c.x, G.feet + 6 - (c.st === 'sit' ? 0 : Math.abs(Math.sin(T * (c.st === 'run' ? 22 : 9))) * 5), G.ps * .9, { flip: c.dir < 0 }); }
+    if (S.van) { const c = S.van; blit('van', c.x, G.feet + 5 + (c.st === 'stop' ? 0 : Math.sin(T * 22) * 1.2), G.wide ? 1.2 : .62, { flip: c.dir < 0 }); }
     for (const p of S.ps) if (!p.me) person(p, S); for (const p of S.ps) if (p.me) person(p, S); if (S.sheet) cloth(S);
     for (const e of S.eggs) if (e.st === 'fall') dive(e, S);
     for (const f of fx) if (f.k === 'sink') dive({ kind: f.kind, x: f.x, y: G.rim + (.12 - (f.end - T)) * G.g * .75, rot: 0 }, { ps: [{ x: f.x }] });
@@ -108,6 +115,7 @@ const Render = (() => {
     if (S.call) text('চাদর চাই!', Math.max(G.team ? 60 : 110, Math.min(G.w - (G.team ? 60 : 110), S.call.p.x)), G.feet - 190 * G.ps - Math.abs(Math.sin(T * 5)) * 8, G.wide ? 30 : 19, '#fff');
     if (S.basket.length >= Engine.CAP && !S.over && !menu) { const o = Math.sin(T * 8) * 8, y = G.feet - (G.wide ? 150 : 120), x = G.crate + 14; text('এখানে রাখো', Math.max(x, 70), y - 6, G.wide ? 28 : 21, '#ffc21a'); cx.save(); cx.translate(x, y + 16 + o); cx.beginPath(); cx.moveTo(-15, 0); cx.lineTo(15, 0); cx.lineTo(0, 20); cx.closePath(); cx.fillStyle = '#ffc21a'; cx.strokeStyle = K; cx.lineWidth = 4; cx.lineJoin = 'round'; cx.stroke(); cx.fill(); cx.restore(); }
     if (S.crow) { const c = S.crow; if (c.egg) blit('egg' + c.egg.kind, c.egg.x, c.egg.y, G.es); blit('crow', c.x, c.y, G.es, { flip: c.dir < 0, sy: 1 + Math.sin(T * 18) * .1 }); }
+    if (S.pigeon) { const c = S.pigeon; blit('pigeon', c.x, c.y, G.es * 1.25, { flip: c.dir < 0, sy: 1 + Math.sin(T * 22) * .16 }); }
     if (tone === 'night') shade(S); sky(S);
     fx = fx.filter(f => f.end > T); if (!menu) for (const f of fx) if (f.k === 'pop') { const q = 1 - (f.end - T) / .8; text(f.t, f.x, f.y - q * 46, f.s, f.c, 1 - q * q); }
     if (tone === 'storm' && !calm.matches && !menu) { if (T > flash) flash = T + 7 + Math.random() * 7; const r = flash - T; if (r < .18) { cx.fillStyle = `rgba(255,255,255,${r * 1.4})`; cx.fillRect(0, 0, G.w, G.h); } }
@@ -120,7 +128,7 @@ const Render = (() => {
     if (e.type === 'catch' && e.combo && e.combo % 12 === 0) pop('টানা ' + bn(e.combo) + 'টা!', G.w / 2, G.h * .42, '#fff', 1.7);
     if (e.type === 'break') { fx.push({ k: 'splat', x: e.x, end: T + 2.2 }); shake = .25; pop('ইশ!', e.x, e.y - 60, '#fff'); }
     if (e.type === 'full') pop('ঝুড়ি ভরা!', e.x, e.y - 90, '#fff', 1.1); if (e.type === 'hatch') pop('ছানা!', e.x, e.y - 130, '#fff'); if (e.type === 'chickSave') pop('ছানা বাঁচাল!', e.x, e.y - 60, '#fff', 1.1);
-    if (e.type === 'steal') pop('ডিমচোর!', e.x, e.y + 20, '#fff'); if (e.type === 'hush') pop('হুশ!', e.x, e.y, '#fff', 1.7); if (e.type === 'trip') pop('আরে বিড়াল!', e.x, e.y, '#fff');
+    if (e.type === 'squeeze') pop('সরো সরো!', e.x, e.y, '#fff', 1.1); if (e.type === 'bump') pop('ধাক্কা!', e.x, e.y - 30, '#fff', 1.1); if (e.type === 'tank') pop('ঠং!', e.x, e.y - 24, '#fff'); if (e.type === 'steal') pop('ডিমচোর!', e.x, e.y + 20, '#fff'); if (e.type === 'hush') pop('হুশ!', e.x, e.y, '#fff', 1.7); if (e.type === 'trip') pop('আরে বিড়াল!', e.x, e.y, '#fff');
   }
   return { bn, draw, event, big: t => { cx.setTransform(sc, 0, 0, sc, 0, 0); text(t, G.w / 2, G.h * .5, G.wide ? 170 : 120, '#ffc21a'); }, get scale() { return sc; }, clear: () => { fx = []; shake = 0; },
     size(g, css, dpr) { G = g; sc = css * dpr; cv.width = Math.round(g.w * sc); cv.height = Math.round(g.h * sc); load(); },
