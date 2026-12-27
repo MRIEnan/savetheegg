@@ -1,6 +1,6 @@
 // একা বসে live খেলা দেখার জন্য বট বন্ধু: node tests/friends.js কোড কয়জন [কত সেকেন্ড] [ঠিকানা]
 const { Client } = require('@colyseus/sdk'), Wire = require('../game/js/wire.js'), Engine = require('../game/js/engine.js'), Levels = require('../game/js/levels.js'), G = Engine.geo(true, 1440, 810);
-const [code, n = 2, sec = 300, url = 'http://localhost:2567'] = process.argv.slice(2), WHO = [['tuni', 'টুনি'], ['nana', 'নানা'], ['shapla', 'শাপলা'], ['montu', 'মন্টু']]; console.info = () => {};
+const [code, n = 2, sec = 300, url = 'http://localhost:2567'] = process.argv.slice(2), WHO = [['tuni', 'Tuni'], ['nana', 'Nana'], ['shapla', 'Shapla'], ['montu', 'Montu']]; console.info = () => {};
 (async () => {
   const men = []; let S = null, s = null;
   for (let i = 0; i < +n; i++) { const room = await new Client(url).joinById(code, { who: WHO[i][0], name: WHO[i][1], net: ['golap', '', 'raat', 'pat'][i], dress: ['chashi', 'jersey', '', 'panjabi'][i] }), m = { room, x: 400 + i * 200, to: 400 + i * 200 }; men.push(m); room.onMessage('room', () => {}); room.onMessage('end', () => { if (!i) S = null; });

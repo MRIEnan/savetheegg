@@ -10,9 +10,11 @@ const server = new Server({
     app.disable('x-powered-by');
     // ১০ মিনিট পরপর টোকা এখানে আসবে। ডেটাবেস এখানে কখনো ছোঁয়া যাবে না
     app.get('/health', (q, r) => r.set({ 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }).json({ ok: true, up: Math.round((Date.now() - began) / 1000), ...stats(), ...lan() }));
+    // গেম নতুন ঠিকানায় গেলে পুরোনো service-এ MOVED_TO বসালে সব লিংক (ঘরের কোডসহ) নতুন ঠিকানায় যায়
+    const moved = (process.env.MOVED_TO || '').replace(/\/+$/, ''); if (/^https:\/\/[\w.-]+$/.test(moved)) app.use((q, r, next) => q.method === 'GET' && !q.path.startsWith('/api') ? r.redirect(302, moved + '/' + q.originalUrl.replace(/^\/+/, '')) : next());
     app.set('trust proxy', 1); app.use('/api', api);
     app.use(express.static(path.join(__dirname, '..', 'game'), { setHeaders: r => r.setHeader('Cache-Control', 'no-cache') }));
   }
 });
 server.define('yard', Yard); useRooms(() => stats().rooms); server.onShutdown(() => Seen.flush()); // বন্ধ হওয়ার আগে জমা হিসাব তুলে রাখে
-server.listen(port).then(() => console.log('ডিম বাঁচাও চলছে: http://localhost:' + port), e => { console.error(e); process.exit(1); });
+server.listen(port).then(() => console.log('Save the Egg! is running: http://localhost:' + port), e => { console.error(e); process.exit(1); });

@@ -25,7 +25,7 @@ const flush = () => busy = busy || (async () => {
   const now = Date.now(); for (const [v, m] of men) if (now - m.at > GONE) { quit(v, m); men.delete(v); }
   if (!DB.on || !(people.size || events.length)) return; const p = people, s = visits, e = events; people = new Map(); visits = new Map(); events = [];
   try { await DB.saveSeen([...p].map(([id, o]) => ({ id, player_id: o.player, first_at: o.at })), [...s.values()], e); }
-  catch (x) { console.error('হিসাব জমা হয়নি:', x.message); people = new Map([...p, ...people]); visits = new Map([...s, ...visits]); events = [...e, ...events].slice(0, MAX); }
+  catch (x) { console.error('stats not saved:', x.message); people = new Map([...p, ...people]); visits = new Map([...s, ...visits]); events = [...e, ...events].slice(0, MAX); }
 })().finally(() => { busy = null; });
 if (DB.on) setInterval(flush, FLUSH).unref();
 const live = () => { const t = Date.now() - HERE, on = [...men.values()].filter(m => m.at > t); return { site: on.length, playing: on.filter(m => m.s !== 'home').length }; };

@@ -23,9 +23,9 @@ const Account = (() => {
   // Google-এর নিজের বোতাম el-এর ভেতরে বসায়
   A.button = async (el, done, fail) => {
     try {
-      await (gsi = gsi || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { gsi = null; no(new Error('net')); }; document.head.append(s); }));
+      await (gsi = gsi || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client?hl=en'; s.async = true; s.onload = ok; s.onerror = () => { gsi = null; no(new Error('net')); }; document.head.append(s); }));
       google.accounts.id.initialize({ client_id: A.google, callback: r => A.login(r.credential).then(done, fail) });
-      if (el.isConnected) google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'rectangular', text: 'signin_with', locale: 'bn', width: Math.max(200, Math.min(400, Math.round(el.clientWidth))) });
+      if (el.isConnected) google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'rectangular', text: 'signin_with', locale: 'en', width: Math.max(200, Math.min(400, Math.round(el.clientWidth))) });
     } catch (e) { fail(e); }
   };
   // আগে কেউ ঢুকে থাকলে শুধু না-পাঠানো অংশটুকু যায়, যেন কয়েন দুবার যোগ না হয়

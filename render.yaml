@@ -1,7 +1,7 @@
 # Render-এর জন্য: live গেম সার্ভার (ফ্রি প্ল্যান)
 services:
   - type: web
-    name: dim-bachao
+    name: save-the-egg
     runtime: node
     plan: free
     region: singapore

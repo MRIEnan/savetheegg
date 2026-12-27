@@ -13,7 +13,7 @@ function brain(men) { return setInterval(() => { const s = men[0].s; if (!s || !
   for (const e of L) { const m = [...free].sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (!m) break; m.to = e.x; free.delete(m); }
   for (const m of men) if (m.to != null && m.live !== false) { const d = Math.max(-40, Math.min(40, m.to - m.x)); m.x = Math.max(G.min, Math.min(G.max, m.x + d)); try { m.room.send('m', [m.x, d * 25]); } catch (e) { /* নেট কাটা */ } } }, 40); }
 (async () => {
-  let up = false; srv.stdout.on('data', () => { up = true; }); await until(() => up, 90000, 'সার্ভার'); const h = await (await fetch(URL_ + '/health')).json(); assert(h.ok); assert((await (await fetch(URL_ + '/')).text()).includes('ডিম বাঁচাও')); ok('health আর গেমের পাতা');
+  let up = false; srv.stdout.on('data', () => { up = true; }); await until(() => up, 90000, 'সার্ভার'); const h = await (await fetch(URL_ + '/health')).json(); assert(h.ok); assert((await (await fetch(URL_ + '/')).text()).includes('Save the Egg!')); ok('health আর গেমের পাতা');
   const C = () => new Client(URL_), men = [man(await C().create('yard', { max: 5, name: '<b>বাবলু</b>অনেকলম্বানামএকটা', who: 'bablu' }))]; await until(() => men[0].info, 2000, 'ঘর'); const code = men[0].room.roomId; assert.match(code, /^\d{4}$/); assert(!/[<>]/.test(men[0].info.men[0].name) && [...men[0].info.men[0].name].length <= 12); ok('ঘর খুলল, কোড ' + code);
   men[0].room.send('start'); await wait(200); assert.equal(men[0].info.phase, 'lobby'); ok('একা শুরু করা যায় না');
   for (const w of ['tuni', 'nana', 'shapla', 'montu']) men.push(man(await C().joinById(code, { who: w }))); await until(() => men.every(m => m.info && m.info.men.length === 5), 3000, '৫ জন'); ok('৫ জন ঢুকল');

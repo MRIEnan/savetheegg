@@ -2,7 +2,7 @@
 const assert = require('assert'), { Client } = require('@colyseus/sdk'), { start, wait, until } = require('./local.js'); console.info = () => {};
 (async () => {
   const L = await start(5461); try {
-    assert((await L.run('server/migrate.js')).includes('002_players.sql')); assert((await L.run('server/migrate.js')).includes('সব আগে থেকেই')); const s = await L.server(2595);
+    assert((await L.run('server/migrate.js')).includes('002_players.sql')); assert((await L.run('server/migrate.js')).includes('already up to date')); const s = await L.server(2595);
     // একটা ব্রাউজার: নিজের কুকি রাখে
     const web = () => { const w = { cookie: '', raw: '' }; w.call = async (p, body, h = {}) => { const r = await fetch(s.at + '/api' + p, { method: body ? 'POST' : 'GET', headers: { cookie: w.cookie, ...(body ? { 'content-type': 'application/json', origin: s.at } : {}), ...h }, body: body && JSON.stringify(body) }), c = r.headers.get('set-cookie'); if (c) { w.raw = c; w.cookie = c.split(';')[0]; } return { code: r.status, ...await r.json() }; }; return w; };
     const a = web(), b = web(), c = web(), me = async w => (await w.call('/me')).me;

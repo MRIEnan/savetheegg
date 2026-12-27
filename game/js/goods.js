@@ -1,17 +1,17 @@
 // মিশন আর দোকান: দাম, লক্ষ্য আর হিসাব। ব্রাউজার (অতিথি) আর সার্ভার (অ্যাকাউন্ট) দুই জায়গাতেই এটাই চলে
 const Goods = (() => {
   // ---- দোকান ---- kind: net ঝুড়ি, dress জামা, hen মুরগি, yard চাল। id ফাঁকা মানে শুরুর জিনিস, সবার আছে
-  const KINDS = [['net', 'ঝুড়ি'], ['dress', 'জামা'], ['hen', 'মুরগি'], ['yard', 'চাল']];
+  const KINDS = [['net', 'Baskets'], ['dress', 'Clothes'], ['hen', 'Hens'], ['yard', 'Roof']];
   const it = (kind, id, name, price, o = {}) => ({ kind, id, name, price, o });
   const ITEMS = [
-    it('net', '', 'নীল জাল', 0), it('net', 'bet', 'বেতের ঝুড়ি', 100, { fill: '#e2a24a', net: '#8a4a16', rim: '#8a4a16' }), it('net', 'golap', 'গোলাপি জাল', 150, { fill: '#d81e63', net: '#ffd0e0', rim: '#ffc21a' }),
-    it('net', 'pat', 'পাটের জাল', 200, { fill: '#c9a15a', net: '#fff3d0', rim: '#2b8a4b' }), it('net', 'raat', 'রাতের জাল', 300, { fill: '#3a3f8c', net: '#b9f27a', rim: '#b9f27a' }), it('net', 'rong', 'রঙধনু জাল', 450, { fill: '#5a3d9a', net: '#ffc21a', rim: '#d81e63' }),
-    it('dress', '', 'নিজের জামা', 0), it('dress', 'panjabi', 'নীল পাঞ্জাবি', 150, { shirt: '#3b7fe0', sh2: '#2559a8', low: '#fff6e6', chk: '#e6d3bd', gam: '#ffc21a' }), it('dress', 'boishakh', 'বৈশাখী সাজ', 200, { shirt: '#ffffff', sh2: '#ecd7dc', low: '#d81e2c', chk: '#ffffff', gam: '#d81e2c' }),
-    it('dress', 'jersey', 'লাল-সবুজ জার্সি', 250, { shirt: '#0c8a4a', sh2: '#07673a', low: '#12304f', chk: '#2c5a86', gam: '#e3202f', mark: '#e3202f' }), it('dress', 'chashi', 'মাথাল মাথায়', 350, { shirt: '#e9c46a', sh2: '#c79a35', low: '#2b8a4b', chk: '#bfe8a0', gam: '#e3202f', hat: 'mathal' }), it('dress', 'raja', 'রাজার সাজ', 600, { shirt: '#6a3fb5', sh2: '#4b2888', low: '#ffc21a', chk: '#fff0b0', gam: '#ffd75e', hat: 'pagri' }),
-    it('hen', '', 'দেশি মুরগি', 0), it('hen', 'neel', 'নীল পালক', 150, { cols: [['#7cc4f2', '#3b7fc0', '#5aa6dc'], ['#4d7fe0', '#2c4f9e', '#3d68c2'], ['#bfe6fb', '#79b4d8', '#9dd0ec']] }), it('hen', 'golapi', 'গোলাপি পালক', 200, { cols: [['#ff9cc0', '#d8547f', '#f07ba4'], ['#ffc4d8', '#e58bab', '#f5a8c3'], ['#e85a92', '#ad2f62', '#cf447a']] }),
-    it('hen', 'gamcha', 'গামছা গলায়', 250, { wear: 'gamcha' }), it('hen', 'phool', 'ফুল মাথায়', 300, { wear: 'phool' }), it('hen', 'mukut', 'রানির মুকুট', 500, { wear: 'mukut' }),
-    it('yard', '', 'দেশি টিন', 0), it('yard', 'lal', 'লাল টিন', 200, { roof: [['#e0604a', '#b43c2c', '#ffa48f']] }), it('yard', 'neel', 'নীল টিন', 200, { roof: [['#4f9be0', '#2c6cae', '#a5d2fa']] }),
-    it('yard', 'sobuj', 'সবুজ টিন', 250, { roof: [['#5cb56a', '#378746', '#a8e2ae']] }), it('yard', 'riksha', 'রিকশা রঙের চাল', 450, { roof: [['#e2487c', '#ad2453', '#ff9dbd'], ['#ffc83a', '#d2920e', '#ffeaa0'], ['#2fb3ad', '#13807b', '#92e6e0']] }), it('yard', 'sona', 'সোনার চাল', 700, { roof: [['#f2b72c', '#c4830c', '#ffe79a']] })
+    it('net', '', 'Blue net', 0), it('net', 'bet', 'Cane basket', 100, { fill: '#e2a24a', net: '#8a4a16', rim: '#8a4a16' }), it('net', 'golap', 'Pink net', 150, { fill: '#d81e63', net: '#ffd0e0', rim: '#ffc21a' }),
+    it('net', 'pat', 'Jute net', 200, { fill: '#c9a15a', net: '#fff3d0', rim: '#2b8a4b' }), it('net', 'raat', 'Night net', 300, { fill: '#3a3f8c', net: '#b9f27a', rim: '#b9f27a' }), it('net', 'rong', 'Rainbow net', 450, { fill: '#5a3d9a', net: '#ffc21a', rim: '#d81e63' }),
+    it('dress', '', 'Own clothes', 0), it('dress', 'panjabi', 'Blue panjabi', 150, { shirt: '#3b7fe0', sh2: '#2559a8', low: '#fff6e6', chk: '#e6d3bd', gam: '#ffc21a' }), it('dress', 'boishakh', 'New Year outfit', 200, { shirt: '#ffffff', sh2: '#ecd7dc', low: '#d81e2c', chk: '#ffffff', gam: '#d81e2c' }),
+    it('dress', 'jersey', 'Red-green jersey', 250, { shirt: '#0c8a4a', sh2: '#07673a', low: '#12304f', chk: '#2c5a86', gam: '#e3202f', mark: '#e3202f' }), it('dress', 'chashi', 'Farmer’s hat', 350, { shirt: '#e9c46a', sh2: '#c79a35', low: '#2b8a4b', chk: '#bfe8a0', gam: '#e3202f', hat: 'mathal' }), it('dress', 'raja', 'King’s robe', 600, { shirt: '#6a3fb5', sh2: '#4b2888', low: '#ffc21a', chk: '#fff0b0', gam: '#ffd75e', hat: 'pagri' }),
+    it('hen', '', 'Farm hens', 0), it('hen', 'neel', 'Blue feathers', 150, { cols: [['#7cc4f2', '#3b7fc0', '#5aa6dc'], ['#4d7fe0', '#2c4f9e', '#3d68c2'], ['#bfe6fb', '#79b4d8', '#9dd0ec']] }), it('hen', 'golapi', 'Pink feathers', 200, { cols: [['#ff9cc0', '#d8547f', '#f07ba4'], ['#ffc4d8', '#e58bab', '#f5a8c3'], ['#e85a92', '#ad2f62', '#cf447a']] }),
+    it('hen', 'gamcha', 'Checked scarf', 250, { wear: 'gamcha' }), it('hen', 'phool', 'Flower', 300, { wear: 'phool' }), it('hen', 'mukut', 'Queen’s crown', 500, { wear: 'mukut' }),
+    it('yard', '', 'Plain tin', 0), it('yard', 'lal', 'Red tin', 200, { roof: [['#e0604a', '#b43c2c', '#ffa48f']] }), it('yard', 'neel', 'Blue tin', 200, { roof: [['#4f9be0', '#2c6cae', '#a5d2fa']] }),
+    it('yard', 'sobuj', 'Green tin', 250, { roof: [['#5cb56a', '#378746', '#a8e2ae']] }), it('yard', 'riksha', 'Rickshaw roof', 450, { roof: [['#e2487c', '#ad2453', '#ff9dbd'], ['#ffc83a', '#d2920e', '#ffeaa0'], ['#2fb3ad', '#13807b', '#92e6e0']] }), it('yard', 'sona', 'Golden roof', 700, { roof: [['#f2b72c', '#c4830c', '#ffe79a']] })
   ];
   const code = i => i.kind + ':' + i.id, find = c => ITEMS.find(i => code(i) === c && i.id) || null; // 'net:bet'
   const part = (kind, id) => { const i = id && ITEMS.find(i => i.kind === kind && i.id === id); return i ? i.o : null; };
@@ -25,13 +25,13 @@ const Goods = (() => {
   const m = (id, per, group, icon, text, need, coins, of, top) => ({ id, per, group, icon, text, need, coins, of, top: !!top });
   const solo = f => f.size === 1;
   const DAILY = [
-    [m('egg60', 'day', 'day', 'egg', '৬০টা ডিম ধরো', 60, 30, f => f.eggs), m('win3', 'day', 'day', 'star', '৩টা লেভেল জেতো', 3, 40, f => solo(f) && f.win ? 1 : 0), m('star6', 'day', 'day', 'star', 'লেভেল জিতে ৬টা তারা পাও', 6, 40, f => f.stars)],
-    [m('gold3', 'day', 'day', 'gold', '৩টা সোনালি ডিম ধরো', 3, 40, f => f.gold), m('fast20', 'day', 'day', 'egg', 'এক লেভেলে ৬০ সেকেন্ডে ২০টা ডিম', 20, 40, f => f.fast, 1)],
-    [m('clean20', 'day', 'day', 'splat', 'একটাও না ভেঙে টানা ২০টা', 20, 50, f => f.clean, 1), m('full2', 'day', 'day', 'splat', '৩ তারা নিয়ে ২টা লেভেল জেতো', 2, 50, f => f.stars === 3 ? 1 : 0)]
+    [m('egg60', 'day', 'day', 'egg', 'Catch 60 eggs', 60, 30, f => f.eggs), m('win3', 'day', 'day', 'star', 'Win 3 levels', 3, 40, f => solo(f) && f.win ? 1 : 0), m('star6', 'day', 'day', 'star', 'Earn 6 stars', 6, 40, f => f.stars)],
+    [m('gold3', 'day', 'day', 'gold', 'Catch 3 golden eggs', 3, 40, f => f.gold), m('fast20', 'day', 'day', 'egg', '20 eggs in 60 seconds in one level', 20, 40, f => f.fast, 1)],
+    [m('clean20', 'day', 'day', 'splat', '20 in a row without breaking one', 20, 50, f => f.clean, 1), m('full2', 'day', 'day', 'splat', 'Win 2 levels with 3 stars', 2, 50, f => f.stars === 3 ? 1 : 0)]
   ];
   const WEEKLY = [
-    m('trio', 'week', 'team', 'face', '৩ জন বা বেশি মিলে ১০০টা ডিম', 100, 60, f => f.size >= 3 ? f.saved : 0), m('cloth5', 'week', 'team', 'sheet', 'চাদরে একবারে ৫টা ডিম', 5, 60, f => f.sheet, 1), m('five', 'week', 'team', 'crate', '৫ জন মিলে ১৫০টা ডিম', 150, 90, f => f.size === 5 ? f.saved : 0),
-    m('storm', 'week', 'sky', 'bolt', 'কালবৈশাখীতে একটা লেভেল জেতো', 1, 100, f => solo(f) && f.win && f.tone === 'storm' ? 1 : 0), m('night25', 'week', 'sky', 'lamp', 'রাতের লেভেলে ২৫টা ডিম', 25, 80, f => solo(f) && f.tone === 'night' ? f.eggs : 0), m('crow3', 'week', 'sky', 'crow', 'হুশ দিয়ে কাকের কাছ থেকে ৩টা ডিম', 3, 40, f => f.back)
+    m('trio', 'week', 'team', 'face', 'Save 100 eggs with 3 or more players', 100, 60, f => f.size >= 3 ? f.saved : 0), m('cloth5', 'week', 'team', 'sheet', '5 eggs in one sheet catch', 5, 60, f => f.sheet, 1), m('five', 'week', 'team', 'crate', 'Save 150 eggs with 5 players', 150, 90, f => f.size === 5 ? f.saved : 0),
+    m('storm', 'week', 'sky', 'bolt', 'Win a storm level', 1, 100, f => solo(f) && f.win && f.tone === 'storm' ? 1 : 0), m('night25', 'week', 'sky', 'lamp', 'Catch 25 eggs in night levels', 25, 80, f => solo(f) && f.tone === 'night' ? f.eggs : 0), m('crow3', 'week', 'sky', 'crow', 'Shoo crows to get 3 eggs back', 3, 40, f => f.back)
   ];
   const ALL = [...DAILY.flat(), ...WEEKLY], H = 36e5, DAY = 24 * H, LOCAL = 6 * H; // বাংলাদেশের সময়
   const dayOf = now => Math.floor((now + LOCAL) / DAY), weekOf = now => Math.floor((dayOf(now) + 3) / 7); // সোমবার থেকে সপ্তাহ

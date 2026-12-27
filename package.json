@@ -1,8 +1,8 @@
 {
-  "name": "dim-bachao",
+  "name": "save-the-egg",
   "version": "1.0.0",
   "private": true,
-  "description": "ডিম বাঁচাও: গেম আর live সার্ভার",
+  "description": "Save the Egg! The game and its live server",
   "engines": {
     "node": ">=22"
   },
@@ -10,7 +10,7 @@
     "start": "node server/index.js",
     "build": "node tools/build.js",
     "migrate": "node server/migrate.js",
-    "test": "node tests/levels.test.js 40 && node tests/hens.test.js && node tests/team.test.js && node tests/wire.test.js && node tests/live.test.js && node tests/db.test.js && node tests/login.test.js && node tests/stats.test.js && node tests/goods.test.js"
+    "test": "node tests/levels.test.js 40 && node tests/hens.test.js && node tests/team.test.js && node tests/wire.test.js && node tests/live.test.js && node tests/db.test.js && node tests/login.test.js && node tests/stats.test.js && node tests/goods.test.js && node tests/english.test.js"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.31",

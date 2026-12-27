@@ -1,6 +1,6 @@
 // লগইন, অগ্রগতি আর সেরা তালিকার ঠিকানাগুলো: /api/...
 const crypto = require('crypto'), express = require('express'), { createRemoteJWKSet, jwtVerify } = require('jose'), DB = require('./db.js'), Levels = require('../game/js/levels.js'), Seen = require('./seen.js'), Goods = require('../game/js/goods.js');
-const CLIENT = process.env.GOOGLE_CLIENT_ID || '', ON = DB.on && !!CLIENT, live = !!process.env.RENDER, COOKIE = 'dim', WHO = ['bablu', 'tuni', 'nana', 'shapla', 'montu'], NAME = ['বাবলু', 'টুনি', 'নানা', 'শাপলা', 'মন্টু'];
+const CLIENT = process.env.GOOGLE_CLIENT_ID || '', ON = DB.on && !!CLIENT, live = !!process.env.RENDER, COOKIE = 'dim', WHO = ['bablu', 'tuni', 'nana', 'shapla', 'montu'], NAME = ['Bablu', 'Tuni', 'Nana', 'Shapla', 'Montu'];
 // মালিকের খেলোয়াড় নম্বর (players.id)। শুধু এরা হিসাবের পাতা দেখতে পারে
 const BOSS = new Set((process.env.ADMIN_IDS || '').split(',').map(Number).filter(Boolean)), boss = p => !!p && BOSS.has(p.id);
 // পরীক্ষায় নকল Google বসানো যায়, তবে শুধু নিজের কম্পিউটারে
@@ -50,7 +50,7 @@ api.use((q, r, next) => ON ? next() : r.status(404).json({ error: 'off' }));
 api.post('/login', limit(15), safe(async (q, r) => {
   const b = q.body || {}; let sub;
   try { sub = (await jwtVerify(String(b.credential || ''), KEYS, { issuer: ['https://accounts.google.com', 'accounts.google.com'], audience: CLIENT, algorithms: ['RS256'], requiredClaims: ['sub', 'exp'] })).payload.sub; }
-  catch (e) { console.error('লগইন:', e.code || e.message); return r.status(401).json({ error: 'google' }); }
+  catch (e) { console.error('login:', e.code || e.message); return r.status(401).json({ error: 'google' }); }
   const t = crypto.randomBytes(32).toString('base64url'), days = b.keep ? 90 : 2, out = await DB.login(sub, { ...tidy(b), guest: bag(b.guest) }, hashOf(t), days);
   put(r, t, b.keep ? days * 864e5 : null); return r.json({ ...out, ...(boss(out.me) ? { boss: true } : {}) });
 }));

@@ -2,7 +2,7 @@
 const Render = (() => {
   const cv = document.getElementById('view'), cx = cv.getContext('2d'), K = Art.K, calm = matchMedia('(prefers-reduced-motion:reduce)');
   let G = null, hut = null, lean = 0, tone = 'day', who = ['bablu'], skin = { hen: '', yard: '' }, sc = 1, back = null, bank = {}, fx = [], shake = 0, T = 0, flash = 0, dark = null, gen = 0;
-  const bn = n => String(n).replace(/\d/g, c => '০১২৩৪৫৬৭৮৯'[c]);
+  const bn = n => String(n);
   // SVG -> ক্যানভাস; bx: ছবির বাক্স [বাম, উপর, চওড়া, উঁচু]
   function raster(inner, bx, scale, put) {
     const my = gen, w = Math.ceil(bx[2] * scale), h = Math.ceil(bx[3] * scale), im = new Image();
@@ -91,7 +91,7 @@ const Render = (() => {
     cx.strokeStyle = '#ffc21a'; cx.lineWidth = 4 * s; for (const q of [12, 24]) { cx.beginPath(); cx.moveTo(x0 + 3 * s, y + q * s); cx.quadraticCurveTo(m, y + d + q * 1.5 * s, x1 - 3 * s, y + q * s); cx.stroke(); } cx.restore();
   }
   function tag(p) {
-    const f = G.wide ? 21 : 12, t = (p.me ? 'তুমি ' : p.name + ' ') + bn(p.got || 0); cx.save(); cx.font = `700 ${f}px 'Baloo Da 2','Hind Siliguri',sans-serif`; const w = cx.measureText(t).width + f, h = f * 1.5, x = Math.max(w / 2 + 3, Math.min(G.w - w / 2 - 3, p.x));
+    const f = G.wide ? 21 : 12, t = (p.me ? 'You ' : p.name + ' ') + bn(p.got || 0); cx.save(); cx.font = `700 ${f}px 'Baloo Da 2','Hind Siliguri',sans-serif`; const w = cx.measureText(t).width + f, h = f * 1.5, x = Math.max(w / 2 + 3, Math.min(G.w - w / 2 - 3, p.x));
     let row = 0; while (row < 2 && taken.some(q => q[2] === row && Math.abs(q[0] - x) < (q[1] + w) / 2 + 3)) row++; taken.push([x, w, row]); const y = row === 2 ? G.feet - 205 * G.ps - h : G.feet + (G.wide ? 12 : 8) + row * (h + 3);
     cx.globalAlpha = p.on === false ? .55 : 1; cx.fillStyle = p.me ? '#ffc21a' : '#fff'; cx.strokeStyle = K; cx.lineWidth = G.wide ? 3 : 2; cx.beginPath(); cx.roundRect(x - w / 2, y, w, h, h / 2); cx.fill(); cx.stroke(); cx.fillStyle = K; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, y + h * .56); cx.restore();
   }
@@ -112,8 +112,8 @@ const Render = (() => {
     for (const e of S.eggs) if (e.st === 'fall') dive(e, S);
     for (const f of fx) if (f.k === 'sink') dive({ kind: f.kind, x: f.x, y: G.rim + (.12 - (f.end - T)) * G.g * .75, rot: 0 }, { ps: [{ x: f.x }] });
     if (S.live) { taken = []; for (const p of S.ps) if (p.me) tag(p); for (const p of S.ps) if (!p.me) tag(p); }
-    if (S.call) text('চাদর চাই!', Math.max(G.team ? 60 : 110, Math.min(G.w - (G.team ? 60 : 110), S.call.p.x)), G.feet - 190 * G.ps - Math.abs(Math.sin(T * 5)) * 8, G.wide ? 30 : 19, '#fff');
-    if (S.basket.length >= Engine.CAP && !S.over && !menu) { const o = Math.sin(T * 8) * 8, y = G.feet - (G.wide ? 150 : 120), x = G.crate + 14; text('এখানে রাখো', Math.max(x, 70), y - 6, G.wide ? 28 : 21, '#ffc21a'); cx.save(); cx.translate(x, y + 16 + o); cx.beginPath(); cx.moveTo(-15, 0); cx.lineTo(15, 0); cx.lineTo(0, 20); cx.closePath(); cx.fillStyle = '#ffc21a'; cx.strokeStyle = K; cx.lineWidth = 4; cx.lineJoin = 'round'; cx.stroke(); cx.fill(); cx.restore(); }
+    if (S.call) text('Need a sheet!', Math.max(G.team ? 60 : 110, Math.min(G.w - (G.team ? 60 : 110), S.call.p.x)), G.feet - 190 * G.ps - Math.abs(Math.sin(T * 5)) * 8, G.wide ? 30 : 19, '#fff');
+    if (S.basket.length >= Engine.CAP && !S.over && !menu) { const o = Math.sin(T * 8) * 8, y = G.feet - (G.wide ? 150 : 120), x = G.crate + 14; text('Drop here', Math.max(x, 70), y - 6, G.wide ? 28 : 21, '#ffc21a'); cx.save(); cx.translate(x, y + 16 + o); cx.beginPath(); cx.moveTo(-15, 0); cx.lineTo(15, 0); cx.lineTo(0, 20); cx.closePath(); cx.fillStyle = '#ffc21a'; cx.strokeStyle = K; cx.lineWidth = 4; cx.lineJoin = 'round'; cx.stroke(); cx.fill(); cx.restore(); }
     if (S.crow) { const c = S.crow; if (c.egg) blit('egg' + c.egg.kind, c.egg.x, c.egg.y, G.es); blit('crow', c.x, c.y, G.es, { flip: c.dir < 0, sy: 1 + Math.sin(T * 18) * .1 }); }
     if (S.pigeon) { const c = S.pigeon; blit('pigeon', c.x, c.y, G.es * 1.25, { flip: c.dir < 0, sy: 1 + Math.sin(T * 22) * .16 }); }
     if (tone === 'night') shade(S); sky(S);
@@ -123,12 +123,12 @@ const Render = (() => {
   const pop = (t, x, y, c = '#ffc21a', s = 1) => fx.push({ k: 'pop', t, x: Math.max(60, Math.min(G.w - 60, x)), y, c, s: s * (G.wide ? 36 : 27), end: T + .8 });
   function event(e) {
     if (e.type === 'catch' && e.by !== 'chick') fx.push({ k: 'sink', kind: e.kind, x: e.x, end: T + .12 });
-    if (e.type === 'sheet') pop('চাদর! ×২', e.x, e.y - 40, '#ffc21a', 1.4); if (e.type === 'far') pop('আরেকটু কাছে এসো!', e.x, e.y, '#fff');
+    if (e.type === 'sheet') pop('Sheet! ×2', e.x, e.y - 40, '#ffc21a', 1.4); if (e.type === 'far') pop('Come closer!', e.x, e.y, '#fff');
     if (e.type === 'catch') pop((e.v > 0 ? '+' : '−') + bn(Math.abs(e.v)), e.x, e.y - 90 * G.ps, e.v < 0 ? '#b7d057' : '#ffc21a', e.v > 1 ? 1.4 : 1);
-    if (e.type === 'catch' && e.combo && e.combo % 12 === 0) pop('টানা ' + bn(e.combo) + 'টা!', G.w / 2, G.h * .42, '#fff', 1.7);
-    if (e.type === 'break') { fx.push({ k: 'splat', x: e.x, end: T + 2.2 }); shake = .25; pop('ইশ!', e.x, e.y - 60, '#fff'); }
-    if (e.type === 'full') pop('ঝুড়ি ভরা!', e.x, e.y - 90, '#fff', 1.1); if (e.type === 'hatch') pop('ছানা!', e.x, e.y - 130, '#fff'); if (e.type === 'chickSave') pop('ছানা বাঁচাল!', e.x, e.y - 60, '#fff', 1.1);
-    if (e.type === 'squeeze') pop('সরো সরো!', e.x, e.y, '#fff', 1.1); if (e.type === 'bump') pop('ধাক্কা!', e.x, e.y - 30, '#fff', 1.1); if (e.type === 'tank') pop('ঠং!', e.x, e.y - 24, '#fff'); if (e.type === 'steal') pop('ডিমচোর!', e.x, e.y + 20, '#fff'); if (e.type === 'hush') pop('হুশ!', e.x, e.y, '#fff', 1.7); if (e.type === 'trip') pop('আরে বিড়াল!', e.x, e.y, '#fff');
+    if (e.type === 'catch' && e.combo && e.combo % 12 === 0) pop(bn(e.combo) + ' in a row!', G.w / 2, G.h * .42, '#fff', 1.7);
+    if (e.type === 'break') { fx.push({ k: 'splat', x: e.x, end: T + 2.2 }); shake = .25; pop('Oops!', e.x, e.y - 60, '#fff'); }
+    if (e.type === 'full') pop('Basket full!', e.x, e.y - 90, '#fff', 1.1); if (e.type === 'hatch') pop('A chick!', e.x, e.y - 130, '#fff'); if (e.type === 'chickSave') pop('Chick save!', e.x, e.y - 60, '#fff', 1.1);
+    if (e.type === 'squeeze') pop('Beep beep!', e.x, e.y, '#fff', 1.1); if (e.type === 'bump') pop('Bump!', e.x, e.y - 30, '#fff', 1.1); if (e.type === 'tank') pop('Clang!', e.x, e.y - 24, '#fff'); if (e.type === 'steal') pop('Egg thief!', e.x, e.y + 20, '#fff'); if (e.type === 'hush') pop('Shoo!', e.x, e.y, '#fff', 1.7); if (e.type === 'trip') pop('Silly cat!', e.x, e.y, '#fff');
   }
   return { bn, draw, event, big: t => { cx.setTransform(sc, 0, 0, sc, 0, 0); text(t, G.w / 2, G.h * .5, G.wide ? 170 : 120, '#ffc21a'); }, get scale() { return sc; }, clear: () => { fx = []; shake = 0; },
     size(g, css, dpr) { G = g; sc = css * dpr; cv.width = Math.round(g.w * sc); cv.height = Math.round(g.h * sc); load(); },

@@ -2,7 +2,7 @@
 const { Pool } = require('pg'), url = require('./env.js'), at = process.env.NO_DB ? '' : url(process.env.DATABASE_URL);
 // অলস সংযোগ ১০ সেকেন্ডে ছেড়ে দেয়, যেন Neon ঘুমাতে পারে
 const pool = at ? new Pool({ connectionString: at, max: +process.env.DB_MAX || 5, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000, query_timeout: 10000 }) : null;
-if (pool) pool.on('error', e => console.error('ডেটাবেস সংযোগ:', e.message)); // Neon ঘুমালে অলস সংযোগ কেটে যায়
+if (pool) pool.on('error', e => console.error('database connection:', e.message)); // Neon ঘুমালে অলস সংযোগ কেটে যায়
 const q = async (sql, v) => (await pool.query(sql, v)).rows, ME = 'id::int, name, who, coins, stars, own, wear, tasks', Goods = require('../game/js/goods.js');
 const WEEK = `ended_at >= date_trunc('week', now() at time zone 'Asia/Dhaka') at time zone 'Asia/Dhaka'`;
 async function tx(fn) {
