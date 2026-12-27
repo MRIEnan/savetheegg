@@ -34,7 +34,7 @@ const Engine = (() => {
   // team: live খেলায় খেলোয়াড়দের আইডি। না দিলে একা খেলা
   function create(level, G, seed = Date.now(), team = null) {
     const R = rng(seed), phase = R() * 7;
-    const S = { level, G, t: 0, over: null, saved: 0, white: 0, gold: 0, broken: 0, combo: 0, best: 0, eggs: [], pend: [], ps: [], sheet: null, call: null, rest: 0, lives: level.lives || LIVES, par: level.par || 1, chick: 0, crated: 0, events: [], crow: null, cat: null, shoo: 0, next: .5,
+    const S = { level, G, t: 0, over: null, saved: 0, white: 0, gold: 0, broken: 0, combo: 0, best: 0, fast: 0, clean: 0, unbroken: 0, back: 0, linen: 0, eggs: [], pend: [], ps: [], sheet: null, call: null, rest: 0, lives: level.lives || LIVES, par: level.par || 1, chick: 0, crated: 0, events: [], crow: null, cat: null, shoo: 0, next: .5,
       crowT: level.crow * .6, catT: level.cat * .5, van: null, vanT: (level.van || 0) * .45, pigeon: null, pigT: (level.pigeon || 0) * .5 };
     let n = 0, sinceGold = 0; const ids = () => ++n;
     const person = (id, x) => ({ id, x, v: 0, dir: 0, fast: false, target: null, face: 1, on: true, nx: null, nv: 0, basket: [], stun: 0, putT: 0, got: 0, put: 0, miss: 0, hush: 0, duo: 0, ran: 0 });
@@ -111,7 +111,9 @@ const Engine = (() => {
     }
     function gain(e, by, p) {
       const v = { white: 1, hatch: 1, gold: 5, bad: -3 }[e.kind] * (by === 'sheet' ? 2 : 1); S.saved = Math.max(0, S.saved + v);
-      if (e.kind === 'bad') S.combo = 0; else { if (p) p.got++; S.white++; S.combo++; S.best = Math.max(S.best, S.combo); if (e.kind === 'gold') S.gold++; }
+      if (e.kind === 'bad') S.combo = 0; else { if (p) p.got++; S.white++; S.combo++; S.best = Math.max(S.best, S.combo); if (e.kind === 'gold') S.gold++;
+        // মিশনের হিসাব: প্রথম ৬০ সেকেন্ডে, না ভেঙে টানা, কাকের কাছ থেকে, এক চাদরে
+        if (S.t <= 60) S.fast++; S.clean = Math.max(S.clean, ++S.unbroken); if (e.back) S.back++; if (by === 'sheet' && S.sheet) S.linen = Math.max(S.linen, S.sheet.n = (S.sheet.n || 0) + 1); }
       ev('catch', { x: e.x, y: S.G.rim, kind: e.kind, v, combo: S.combo, by, p: p ? p.id : null });
       if (S.saved >= level.goal) end('win');
     }
@@ -120,7 +122,7 @@ const Engine = (() => {
       if (e.kind === 'bad') return ev('rot', { x: e.x, y: S.G.feet });
       if (S.chick) { S.chick = 0; ev('chickSave', { x: e.x, y: S.G.feet }); return gain(e, 'chick'); }
       const near = S.ps.filter(p => p.on).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (near) near.miss++;
-      S.broken++; S.combo = 0; ev('break', { x: e.x, y: S.G.feet }); if (S.broken >= S.lives) end('broken');
+      S.broken++; S.combo = S.unbroken = 0; ev('break', { x: e.x, y: S.G.feet }); if (S.broken >= S.lives) end('broken');
     }
     function end(why) { if (S.over) return; S.over = why; S.stars = why === 'win' ? Math.max(1, 3 - Math.floor(S.broken * 3 / S.lives)) : 0; ev('over', { why }); }
 
@@ -192,7 +194,7 @@ const Engine = (() => {
     S.canShoo = () => S.shoo <= 0 && !!((S.crow && S.crow.st !== 'flee') || (S.cat && S.cat.st !== 'run') || (S.pigeon && S.pigeon.st !== 'flee'));
     S.hush = (p = S.p) => {
       if (!S.canShoo() || S.over) return false; S.shoo = 1.5; p.hush++; ev('hush', { x: p.x, y: S.G.feet - 190 * S.G.ps });
-      const c = S.crow; if (c && c.st !== 'flee') { if (c.egg) { const e = c.egg; e.st = 'fall'; e.vx = 0; e.vy = 0; e.x = clamp(e.x, S.G.min, S.G.max); e.land = land(e, S.t); c.egg = null; } c.st = 'flee'; }
+      const c = S.crow; if (c && c.st !== 'flee') { if (c.egg) { const e = c.egg; e.back = 1; e.st = 'fall'; e.vx = 0; e.vy = 0; e.x = clamp(e.x, S.G.min, S.G.max); e.land = land(e, S.t); c.egg = null; } c.st = 'flee'; }
       if (S.cat && S.cat.st !== 'run') S.cat.st = 'run'; if (S.pigeon) S.pigeon.st = 'flee'; return true;
     };
     function step(dt) {

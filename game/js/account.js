@@ -9,7 +9,7 @@ const Account = (() => {
   }
   // অ্যাকাউন্টের হিসাবই আসল। যেটুকু এখনো পাঠানো যায়নি (owed) সেটা তার উপরে যোগ হয়
   function take(me) {
-    A.me = me; D.acc = me.id; D.who = me.who; D.name = me.name; D.coins = me.coins; D.stars = { ...me.stars };
+    A.me = me; D.acc = me.id; D.who = me.who; D.name = me.name; D.coins = me.coins; D.stars = { ...me.stars }; D.own = me.own; D.wear = me.wear; D.tasks = me.tasks;
     for (const o of D.owed) { D.coins += o.coins; for (const k in o.stars) D.stars[k] = Math.max(D.stars[k] || 0, o.stars[k]); } save(); A.onChange();
   }
   // একটা একটা করে পাঠায়। উত্তর হারিয়ে গেলে একই id আবার যায়, সার্ভার সেটা দুবার গোনে না
@@ -31,11 +31,16 @@ const Account = (() => {
   // আগে কেউ ঢুকে থাকলে শুধু না-পাঠানো অংশটুকু যায়, যেন কয়েন দুবার যোগ না হয়
   A.login = async credential => {
     A.hint = called(credential);
-    if (!D.guest) { D.guest = newId(); save(); } const was = D.acc, guest = was ? null : { id: D.guest, coins: Math.min(D.coins, 100000), stars: D.stars };
+    if (!D.guest) { D.guest = newId(); save(); } const was = D.acc, guest = was ? null : { id: D.guest, coins: Math.min(D.coins, 100000), stars: D.stars, own: D.own, wear: D.wear, tasks: D.tasks };
     const j = await call('/login', { credential, keep: D.keep !== false, name: D.name, who: D.who, guest }); if (was !== j.me.id) D.owed = []; D.guest = null; A.boss = !!j.boss; take(j.me); Seen.again(); flush().catch(() => {}); return j.fresh;
   };
-  A.logout = async () => { await flush(); await call('/logout', {}); try { google.accounts.id.disableAutoSelect(); } catch (e) { /* Google-এর ফাইল আসেনি */ } A.me = null; A.boss = false; Object.assign(D, { acc: null, owed: [], guest: null, coins: 0, stars: {}, name: '' }); save(); A.onChange(); };
+  A.logout = async () => { await flush(); await call('/logout', {}); try { google.accounts.id.disableAutoSelect(); } catch (e) { /* Google-এর ফাইল আসেনি */ } A.me = null; A.boss = false; Object.assign(D, { acc: null, owed: [], guest: null, coins: 0, stars: {}, name: '', own: [], wear: {}, tasks: {} }); save(); A.onChange(); };
   A.rename = async o => { if (A.me && (o.name !== A.me.name || o.who !== A.me.who)) take((await call('/me', o)).me); };
+  // দোকান আর মিশন। অতিথির হিসাব ব্রাউজারেই, অ্যাকাউন্টের হিসাব সার্ভারে। না হলে কারণসহ ভুল ছোড়ে: poor, early, net
+  const local = fn => { if (!fn()) throw new Error('poor'); save(); };
+  A.buy = async i => { const c = Goods.code(i); if (!D.acc) return local(() => D.coins >= i.price && !D.own.includes(c) && (D.coins -= i.price, D.own = [...D.own, c], D.wear = { ...D.wear, [i.kind]: i.id })); await flush(); take((await call('/buy', { item: c })).me); };
+  A.wear = async (kind, id) => { if (!D.acc) return local(() => D.wear = Goods.cleanWear({ ...D.wear, [kind]: id }, D.own)); take((await call('/wear', { kind, id })).me); };
+  A.claim = async id => { if (!D.acc) return local(() => { const c = Goods.claim(D.tasks, id, Date.now()); return c && (D.tasks = c.t, D.coins += c.coins, true); }); take((await call('/claim', { task: id })).me); };
   // একা খেলা: শুরুতে জানায়, শেষে ফল পাঠায়। D-তে জমা আগেই হয়ে গেছে, এখানে শুধু অ্যাকাউন্টে তোলা
   A.start = level => { run = A.me ? call('/run', { level }).then(j => j.run, () => null) : null; };
   A.finish = async (r, coins, stars) => {

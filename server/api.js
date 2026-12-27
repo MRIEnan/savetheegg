@@ -1,12 +1,12 @@
 // লগইন, অগ্রগতি আর সেরা তালিকার ঠিকানাগুলো: /api/...
-const crypto = require('crypto'), express = require('express'), { createRemoteJWKSet, jwtVerify } = require('jose'), DB = require('./db.js'), Levels = require('../game/js/levels.js'), Seen = require('./seen.js');
+const crypto = require('crypto'), express = require('express'), { createRemoteJWKSet, jwtVerify } = require('jose'), DB = require('./db.js'), Levels = require('../game/js/levels.js'), Seen = require('./seen.js'), Goods = require('../game/js/goods.js');
 const CLIENT = process.env.GOOGLE_CLIENT_ID || '', ON = DB.on && !!CLIENT, live = !!process.env.RENDER, COOKIE = 'dim', WHO = ['bablu', 'tuni', 'nana', 'shapla', 'montu'], NAME = ['বাবলু', 'টুনি', 'নানা', 'শাপলা', 'মন্টু'];
 // মালিকের খেলোয়াড় নম্বর (players.id)। শুধু এরা হিসাবের পাতা দেখতে পারে
 const BOSS = new Set((process.env.ADMIN_IDS || '').split(',').map(Number).filter(Boolean)), boss = p => !!p && BOSS.has(p.id);
 // পরীক্ষায় নকল Google বসানো যায়, তবে শুধু নিজের কম্পিউটারে
 const KEYS = createRemoteJWKSet(new URL((!live && process.env.TEST_GOOGLE_KEYS) || 'https://www.googleapis.com/oauth2/v3/certs'));
 const hashOf = t => crypto.createHash('sha256').update(t).digest('hex'), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : null;
-const tidy = (o = {}) => { const who = WHO.includes(o.who) ? o.who : WHO[0]; return { who, name: [...String(o.name || '').replace(/[\p{C}<>&"'`]/gu, '').trim()].slice(0, 12).join('').trim() || NAME[WHO.indexOf(who)] }; };
+const tidy = (o = {}) => { const who = WHO.includes(o.who) ? o.who : WHO[0]; return { who, name: [...String(o.name || '').replace(/[\p{C}<>&"'`]/gu, '').trim()].slice(0, 12).join('').trim() || NAME[WHO.indexOf(who)], net: '', dress: '', ...Goods.cleanWear({ net: o.net, dress: o.dress }) }; };
 const tokenIn = h => { const m = /(?:^|;\s*)dim=([\w-]{43})(?:;|$)/.exec(h || ''); return m && m[1]; };
 // কুকি থেকে খেলোয়াড়। না থাকলে null, মানে অতিথি
 const whoIs = async cookie => { const t = ON && tokenIn(cookie); return t ? DB.byHash(hashOf(t)) : null; };
@@ -14,7 +14,7 @@ const whoIs = async cookie => { const t = ON && tokenIn(cookie); return t ? DB.b
 const bag = g => {
   if (!g || typeof g !== 'object' || !/^[\w-]{8,40}$/.test(g.id)) return null;
   const stars = {}; for (const [k, v] of Object.entries(g.stars || {})) if (/^\d{1,3}$/.test(k) && +k < Levels.list.length && int(v, 1, 3)) stars[+k] = v;
-  return { id: g.id, coins: int(g.coins, 0, 100000) || 0, stars };
+  return { id: g.id, coins: int(g.coins, 0, 100000) || 0, stars, own: Goods.cleanOwn(g.own), wear: Goods.cleanWear(g.wear), tasks: g.tasks };
 };
 
 // একই জায়গা থেকে অল্প সময়ে অনেক অনুরোধ আটকায়
@@ -31,7 +31,9 @@ function judge(run, b) {
   if (eggs == null || gold == null || stars == null) return null;
   const most = Math.min(sec, L.time) / (Math.min(...L.gap) * .85) + 3, points = eggs + gold * 4; // সোনালি ডিম ৫ পয়েন্ট
   if (eggs > most || gold > eggs || (gold && !L.gold) || (win ? points < L.goal || !stars : stars)) return null;
-  return { level: run.level, win, eggs, stars, seconds: Math.min(sec, 3600), coins: win ? points + stars * 5 : 0 };
+  // মিশনের বাড়তি হিসাব খেলার ফলের চেয়ে বেশি হতে পারে না
+  const most2 = (v, max) => Math.min(int(v, 0, 1000) || 0, max), facts = { size: 1, win, tone: L.tone, eggs, gold, stars, fast: most2(b.fast, eggs), clean: most2(b.clean, eggs), back: L.crow ? most2(b.back, Math.min(eggs, Math.ceil(sec / L.crow) + 1)) : 0 };
+  return { facts, level: run.level, win, eggs, stars, seconds: Math.min(sec, 3600), coins: win ? points + stars * 5 : 0 };
 }
 
 const api = express.Router(); api.use(express.json({ limit: '8kb' }));
@@ -55,6 +57,10 @@ api.post('/login', limit(15), safe(async (q, r) => {
 api.post('/logout', limit(30), safe(async (q, r) => { const t = tokenIn(q.headers.cookie); if (t) await DB.logout(hashOf(t)); put(r, '', 0); r.json({ ok: true }); }));
 api.post('/me', limit(40), mine(async (q, r, p) => { const me = await DB.rename(p.id, tidy(q.body)); DB.fresh(); r.json({ me }); }));
 api.post('/sync', limit(30), mine(async (q, r, p) => { const g = bag(q.body); return g ? r.json({ me: await DB.sync(p.id, g) }) : r.status(400).json({ error: 'bad' }); }));
+// দোকান আর মিশন
+api.post('/buy', limit(60), mine(async (q, r, p) => { const i = Goods.find((q.body || {}).item); if (!i) return r.status(400).json({ error: 'bad' }); const o = await DB.buy(p.id, i); return o.error ? r.status(409).json({ error: o.error }) : r.json({ me: o.me }); }));
+api.post('/wear', limit(120), mine(async (q, r, p) => { const { kind, id } = q.body || {}; return Goods.KINDS.some(k => k[0] === kind) && typeof id === 'string' && (!id || p.own.includes(kind + ':' + id)) ? r.json({ me: await DB.wear(p.id, kind, id) }) : r.status(400).json({ error: 'bad' }); }));
+api.post('/claim', limit(60), mine(async (q, r, p) => { const me = await DB.claim(p.id, String((q.body || {}).task)); return me ? r.json({ me }) : r.status(409).json({ error: 'early' }); }));
 // একজনের একবারে একটাই খেলা
 api.post('/run', limit(60), mine(async (q, r, p) => {
   const level = int((q.body || {}).level, 0, Levels.list.length - 1); if (level == null) return r.status(400).json({ error: 'bad' });

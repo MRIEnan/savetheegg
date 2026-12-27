@@ -47,7 +47,7 @@ class Yard extends Room {
   }
   brief() { return { seed: this.seed, round: this.round, size: this.first, men: this.crew }; }
   begin() {
-    const men = this.here(); this.seed = Math.floor(Math.random() * 1e9); this.size = this.first = men.length; this.crew = men.map(p => ({ id: p.id, name: p.name, who: p.who }));
+    const men = this.here(); this.seed = Math.floor(Math.random() * 1e9); this.size = this.first = men.length; this.crew = men.map(({ away, ...p }) => p); // id, নাম, চরিত্র আর সাজ
     this.S = Engine.create(Levels.team(men.length, this.round), FIELD, this.seed, men.map(p => p.id)); this.wait = COUNT_IN; this.wire = Wire.sender(); this.phase = 'play'; this.evs = []; this.snap = 0; this.tell(); this.broadcast('go', this.brief());
   }
   beat(dt) {
@@ -63,10 +63,11 @@ class Yard extends Room {
     for (const [key, name, low] of [['got', 'সেরা ক্যাচার', 1], ['put', 'খাঁচার ওস্তাদ', 5], ['duo', 'চাদরের জাদুকর', 3], ['hush', 'হুশের সর্দার', 1], ['miss', 'ডিম ভাঙার রাজা', 1], ['ran', 'দৌড়বাজ', 1]]) {
       const p = left.filter(p => !titles.has(p.id) && p[key] >= low).sort((a, b) => b[key] - a[key])[0]; if (p) titles.set(p.id, name);
     }
-    const info = id => this.crew.find(q => q.id === id), list = left.map(p => ({ id: p.id, name: info(p.id).name, who: info(p.id).who, got: p.got, title: titles.get(p.id) || 'দলের ভরসা' })).sort((a, b) => b.got - a.got);
-    this.broadcast('end', { win, why: S.over, saved: S.saved, goal: S.level.goal, broken: S.broken, stars: S.stars, coins, list }, { afterNextPatch: false });
+    const info = id => this.crew.find(q => q.id === id), list = left.map(p => ({ ...info(p.id), got: p.got, title: titles.get(p.id) || 'দলের ভরসা' })).sort((a, b) => b.got - a.got);
+    this.broadcast('end', { size: this.first, tone: S.level.tone, sheet: S.linen, back: S.back, win, why: S.over, saved: S.saved, goal: S.level.goal, broken: S.broken, stars: S.stars, coins, list }, { afterNextPatch: false });
     // পেছনে জমা হয়, খেলা কখনো ডেটাবেসের জন্য থামে না
-    const size = this.first; DB.saveMatch({ team: left.map(p => this.ids.get(p.id)).filter(Boolean), coins, size, round: this.round, win, saved: S.saved, goal: S.level.goal, broken: S.broken, seconds: S.t, crew: list.map(({ id, ...p }) => p) }).then(r => { if (r) this.broadcast('rank', { place: r.place, of: r.of, size }); }).catch(e => console.error('ফল জমা হয়নি:', e.message));
+    const size = this.first, facts = {}; for (const p of left) if (this.ids.get(p.id)) facts[this.ids.get(p.id)] = { size, win, tone: S.level.tone, eggs: p.got, saved: S.saved, sheet: S.linen, back: S.back };
+    DB.saveMatch({ facts, team: left.map(p => this.ids.get(p.id)).filter(Boolean), coins, size, round: this.round, win, saved: S.saved, goal: S.level.goal, broken: S.broken, seconds: S.t, crew: list.map(({ id, net, dress, ...p }) => p) }).then(r => { if (r) this.broadcast('rank', { place: r.place, of: r.of, size }); }).catch(e => console.error('ফল জমা হয়নি:', e.message));
     this.phase = 'lobby'; this.round++; this.S = null; this.idle = 0; this.tell();
   }
 }

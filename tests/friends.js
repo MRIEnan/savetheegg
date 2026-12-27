@@ -3,7 +3,7 @@ const { Client } = require('@colyseus/sdk'), Wire = require('../game/js/wire.js'
 const [code, n = 2, sec = 300, url = 'http://localhost:2567'] = process.argv.slice(2), WHO = [['tuni', 'টুনি'], ['nana', 'নানা'], ['shapla', 'শাপলা'], ['montu', 'মন্টু']]; console.info = () => {};
 (async () => {
   const men = []; let S = null, s = null;
-  for (let i = 0; i < +n; i++) { const room = await new Client(url).joinById(code, { who: WHO[i][0], name: WHO[i][1] }), m = { room, x: 400 + i * 200, to: 400 + i * 200 }; men.push(m); room.onMessage('room', () => {}); room.onMessage('end', () => { if (!i) S = null; });
+  for (let i = 0; i < +n; i++) { const room = await new Client(url).joinById(code, { who: WHO[i][0], name: WHO[i][1], net: ['golap', '', 'raat', 'pat'][i], dress: ['chashi', 'jersey', '', 'panjabi'][i] }), m = { room, x: 400 + i * 200, to: 400 + i * 200 }; men.push(m); room.onMessage('room', () => {}); room.onMessage('end', () => { if (!i) S = null; });
     room.onMessage('go', g => { if (!i) { s = null; S = Engine.create(Levels.team(g.size, g.round), G, g.seed, ['a', 'b']); } }); room.onMessage('s', q => { if (!i) s = Wire.open(q); }); room.onMessage('d', q => { if (!i && s && S) Wire.apply(s, q, S); }); room.onLeave(() => process.exit(0)); }
   console.log(n + ' জন ঢুকেছে');
   setInterval(() => { if (!S || !s) return; const me = m => s.ps.find(p => p.id === m.room.sessionId), free = new Set(men.filter(me)), human = s.ps.filter(p => p.on && !men.some(m => m.room.sessionId === p.id));

@@ -1,7 +1,7 @@
 // ছবি আঁকা: Art-এর SVG একবার ক্যানভাসে তুলে রাখে, তারপর প্রতি ফ্রেমে শুধু বসায়
 const Render = (() => {
   const cv = document.getElementById('view'), cx = cv.getContext('2d'), K = Art.K, calm = matchMedia('(prefers-reduced-motion:reduce)');
-  let G = null, hut = null, lean = 0, tone = 'day', who = ['bablu'], sc = 1, back = null, bank = {}, fx = [], shake = 0, T = 0, flash = 0, dark = null, gen = 0;
+  let G = null, hut = null, lean = 0, tone = 'day', who = ['bablu'], skin = { hen: '', yard: '' }, sc = 1, back = null, bank = {}, fx = [], shake = 0, T = 0, flash = 0, dark = null, gen = 0;
   const bn = n => String(n).replace(/\d/g, c => '০১২৩৪৫৬৭৮৯'[c]);
   // SVG -> ক্যানভাস; bx: ছবির বাক্স [বাম, উপর, চওড়া, উঁচু]
   function raster(inner, bx, scale, put) {
@@ -16,10 +16,10 @@ const Render = (() => {
     let over = place === 'chhad' ? Art.PL.tint(Art.PL.kite(wide ? 96 : 46, wide ? 190 : 150, wide ? 1.2 : .8, '#d81e63', '#ffc21a') + Art.PL.tank(G.tank.x, G.feet + 4, G.tank.s), tone) : wide && !place ? Art.banana(hx - 96, h - 170, 1.25, t.leaf, t.near) + Art.banana(hx + hw + 114, h - 160, 1.35, t.leaf, t.near, 1) : '';
     if (tone === 'night') over += (wide ? [.28, .72] : [.5]).map(u => `<path d="M${hx + hw * u} ${G.eave}v20" stroke="${K}" stroke-width="3"/>` + Art.lantern(hx + hw * u, G.eave + 32, wide ? 1.3 : 1)).join('');
     if (tone === 'rain') over += `<g fill="#a9d3e6" stroke="${K}" stroke-width="3"><ellipse cx="${hx + hw * .74}" cy="${G.feet + 22}" rx="${wide ? 110 : 52}" ry="${wide ? 15 : 9}"/><ellipse cx="${hx + hw * .36}" cy="${G.feet + 40}" rx="${wide ? 70 : 34}" ry="${wide ? 10 : 7}"/></g>`;
-    const sc0 = { w, h, tone, place, still: true, ridge: G.top, eave: G.eave, ground: G.ground, inset: G.inset, n: G.n, many: G.team, hut: { x: hx, w: hw } }, boat = place === 'ghat';
+    const sc0 = { w, h, tone, place, roof: skin.yard, still: true, ridge: G.top, eave: G.eave, ground: G.ground, inset: G.inset, n: G.n, many: G.team, hut: { x: hx, w: hw } }, boat = place === 'ghat';
     raster(Art.scene({ ...sc0, part: boat ? 'back' : '' }, boat ? '' : over), [0, 0, w, h], sc, o => { back = o.c; }); if (boat) raster(Art.scene({ ...sc0, part: 'hut' }) + over, [-60, 0, w + 120, h], sc, o => { hut = o; });
     if (place === 'haat') need('van', Art.PL.tint(Art.PL.van(0, 0, 1), tone), [-114, -114, 228, 126], wide ? 1.2 : .62); if (place === 'chhad') need('pigeon', Art.PL.pigeon(0, 0, 1), [-66, -56, 132, 84], es * 1.25);
-    for (const k of ['white', 'russet', 'black', 'gold', 'speck']) { need('hen' + k, Art.hen(0, 0, 1, k, { legs: false }), [-72, -136, 144, 144], hs); need('hens' + k, Art.hen(0, 0, 1, k, { shut: 1, legs: false }), [-72, -136, 144, 144], hs); }
+    for (const k of ['white', 'russet', 'black', 'gold', 'speck']) { need('hen' + k, Art.hen(0, 0, 1, k, { legs: false, skin: skin.hen }), [-72, -136, 144, 144], hs); need('hens' + k, Art.hen(0, 0, 1, k, { shut: 1, legs: false, skin: skin.hen }), [-72, -136, 144, 144], hs); }
     for (const k of ['white', 'gold', 'bad', 'hatch']) need('egg' + k, Art.egg(0, 0, 1, k), [-34, -42, 68, 68], es * 1.1);
     const mix = ['white', 'white', 'white', 'gold', 'white', 'white', 'white'];
     for (const p of who) { for (let i = 0; i <= 7; i++) need('p' + p + i, Art.person(0, 0, 1, p, { eggs: mix.slice(0, i) }), [-60, -182, 120, 194], ps); if (who.length > 1) need('h' + p, Art.person(0, 0, 1, p, { basket: false }), [-60, -182, 120, 194], ps); }
@@ -81,7 +81,7 @@ const Render = (() => {
   }
   function person(p, S) {
     const run = Math.min(1, Math.abs(p.v) / 300), b = Math.ceil(p.basket.length * .7);
-    blit(p.hold ? 'h' + p.who : 'p' + (p.who || who[0]) + b, p.x, G.feet - Math.abs(Math.sin(T * 15 + (p.me === false ? p.x * .01 : 0))) * 7 * run * G.ps, G.ps, { a: p.on === false ? .35 : 1, rot: p.v / 1400 * .16 + (p.stun > 0 ? Math.sin(T * 30) * .06 : 0) });
+    blit(p.hold ? 'h' + p.look : 'p' + (p.look || who[0]) + b, p.x, G.feet - Math.abs(Math.sin(T * 15 + (p.me === false ? p.x * .01 : 0))) * 7 * run * G.ps, G.ps, { a: p.on === false ? .35 : 1, rot: p.v / 1400 * .16 + (p.stun > 0 ? Math.sin(T * 30) * .06 : 0) });
   }
   // দুজনের হাতে টানটান চাদর
   function cloth(S) {
@@ -132,5 +132,6 @@ const Render = (() => {
   }
   return { bn, draw, event, big: t => { cx.setTransform(sc, 0, 0, sc, 0, 0); text(t, G.w / 2, G.h * .5, G.wide ? 170 : 120, '#ffc21a'); }, get scale() { return sc; }, clear: () => { fx = []; shake = 0; },
     size(g, css, dpr) { G = g; sc = css * dpr; cv.width = Math.round(g.w * sc); cv.height = Math.round(g.h * sc); load(); },
-    look(t, p) { p = [].concat(p); if (t === tone && p.join() === who.join()) return; tone = t; who = p; load(); } };
+    // p: Goods.look-এর লেখা, w: নিজের পরা মুরগির সাজ আর চাল
+    look(t, p, w = {}) { p = [].concat(p); const k = { hen: w.hen || '', yard: w.yard || '' }; if (t === tone && p.join() === who.join() && k.hen === skin.hen && k.yard === skin.yard) return; tone = t; who = p; skin = k; load(); } };
 })();

@@ -79,7 +79,7 @@ const Net = (() => {
     return V;
   };
   function pose(p, s) {
-    const m = men.find(q => q.id === p.id), self = p === me, o = { id: p.id, me: self, name: m.name, who: m.who, x: X(p.x), v: p.v, on: p.on, stun: p.stun, got: p.got, basket: many(p.n || 0), hold: !!(s && s.sheet && (s.sheet.a === p.id || s.sheet.b === p.id)) };
+    const m = men.find(q => q.id === p.id), self = p === me, o = { id: p.id, me: self, name: m.name, who: m.who, look: Goods.look(m.who, m), x: X(p.x), v: p.v, on: p.on, stun: p.stun, got: p.got, basket: many(p.n || 0), hold: !!(s && s.sheet && (s.sheet.a === p.id || s.sheet.b === p.id)) };
     if (self) { inp.x = o.x; inp.v = o.v; inp.stun = o.stun; inp.basket = o.basket; } return o;
   }
   N.events = () => { const a = evs; evs = []; return R ? a.map(e => e.x == null ? e : { ...e, x: X(e.x), y: Y(e.y) }) : []; };

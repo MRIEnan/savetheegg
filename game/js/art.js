@@ -11,7 +11,9 @@ const HENS = {
 };
 // feet at 0,0, faces right, about 110 wide 125 tall
 function hen(x, y, s = 1, kind = 'white', o = {}) {
-  const [b, d, m] = HENS[kind], c = id('h');
+  const sk = Goods.part('hen', o.skin) || {}, [b, d, m] = sk.cols ? sk.cols[{ russet: 1, black: 1, speck: 2 }[kind] || 0] : HENS[kind], c = id('h');
+  // দোকানের সাজ: গলায় গামছা, মাথায় ফুল বা মুকুট
+  const wear = { gamcha: `<g stroke="${K}" stroke-width="2.6" stroke-linejoin="round"><path d="M12 -72L2 -48L14 -52L20 -44L25 -70Z" fill="#d81e63"/><path d="M13 -88C24 -78 36 -76 46 -80L46 -67C34 -62 20 -64 9 -75Z" fill="#ff5a8f"/><path d="M20 -81L16 -70M29 -78L27 -65M38 -78L38 -65" stroke="#fff"/></g>`, phool: `<g stroke="${K}" stroke-width="2.2">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="22" cy="-124" rx="5" ry="7" fill="#ff7fb0" transform="rotate(${a} 22 -116)"/>`).join('')}<circle cx="22" cy="-116" r="4.4" fill="#ffd23a"/></g>`, mukut: `<path d="M17 -113L13 -132L23 -124L31 -135L39 -124L49 -132L46 -113Z" fill="#ffc21a" stroke="${K}" stroke-width="2.8" stroke-linejoin="round"/><circle cx="31.5" cy="-119" r="3" fill="#e3202f"/>` }[sk.wear] || '';
   const body = 'M-42 -58C-46 -28 -20 -15 6 -15C36 -15 50 -36 46 -62C43 -80 46 -90 46 -101C45 -118 20 -119 17 -102C13 -84 4 -74 -14 -72C-28 -71 -40 -71 -42 -58Z';
   const leg = '#e79a1b';
   return g(x, y, s, `
@@ -26,7 +28,7 @@ ${o.legs === false ? '' : `<path d="M-6 -20L-8 -2M12 -20L12 -2" stroke-width="8"
 <g stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
 <path d="M-30 -58C-14 -68 12 -62 17 -46C10 -28 -14 -26 -28 -40Z" fill="${d}"/><path d="M-14 -48L4 -44M-12 -40L0 -37" fill="none" stroke-width="2.4"/>
 <path d="M45 -106L60 -98L45 -92Z" fill="#ffb21a"/><path d="M42 -92C50 -92 51 -76 44 -76C38 -77 38 -88 42 -92Z" fill="#e3202f" stroke-width="2.4"/></g>
-${o.shut ? `<path d="M30 -102L36 -99L41 -103" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round"/>` : `<circle cx="35" cy="-102" r="5" fill="#fff"/><circle cx="36.5" cy="-102" r="3.4" fill="${K}"/><circle cx="37.6" cy="-103.4" r="1.1" fill="#fff"/>`}`, o.flip);
+${o.shut ? `<path d="M30 -102L36 -99L41 -103" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round"/>` : `<circle cx="35" cy="-102" r="5" fill="#fff"/><circle cx="36.5" cy="-102" r="3.4" fill="${K}"/><circle cx="37.6" cy="-103.4" r="1.1" fill="#fff"/>`}${wear}`, o.flip);
 }
 
 // centre 0,0, 26x34
@@ -62,7 +64,8 @@ const PEOPLE = {
 };
 // feet at 0,0, about 175 tall
 function person(x, y, s = 1, who = 'bablu', o = {}) {
-  const p = PEOPLE[who], c = id('p'), q = id('q'), S = `stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  // who: 'bablu', বা দোকানের সাজসহ 'bablu|ঝুড়ি|জামা' (Goods.look)
+  const [nm, nt, dr] = who.split('|'), wear = Goods.part('dress', dr) || {}, p = { ...PEOPLE[nm], ...wear }, c = id('p'), q = id('q'), S = `stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
   const low = 'M-25 -66L25 -66C30 -46 32 -26 31 -14C14 -7 -14 -7 -31 -14C-32 -26 -30 -46 -25 -66Z';
   const hairBack = p.hair === 'girl' ? `<g ${S} fill="#2b1720"><path d="M-22 -140C-38 -130 -38 -106 -32 -92L-24 -96C-26 -110 -22 -122 -16 -130Z"/><path d="M22 -140C38 -130 38 -106 32 -92L24 -96C26 -110 22 -122 16 -130Z"/></g><circle cx="-29" cy="-95" r="6" fill="#d81e63" ${S}/><circle cx="29" cy="-95" r="6" fill="#d81e63" ${S}/>`
     : p.hair === 'orna' ? `<path d="M-28 -140C-30 -172 30 -172 28 -140C30 -120 38 -100 34 -88L-34 -88C-38 -100 -30 -120 -28 -140Z" fill="${p.gam}" ${S}/>` : '';
@@ -74,31 +77,33 @@ function person(x, y, s = 1, who = 'bablu', o = {}) {
     curl: `<g fill="#1d1016" ${S}><path d="M-26 -138C-34 -146 -28 -158 -20 -158C-20 -170 -4 -172 0 -166C6 -174 20 -168 20 -158C30 -158 34 -146 26 -138C20 -148 -20 -148 -26 -138Z"/></g>`
   }[p.hair];
   const beard = p.hair === 'nana' ? `<path d="M-23 -128C-22 -102 -8 -96 0 -96C8 -96 22 -102 23 -128C14 -118 8 -121 0 -120C-8 -121 -14 -118 -23 -128Z" fill="#fff" ${S}/><path d="M-7 -115C-3 -111 3 -111 7 -115" fill="none" ${S}/>` : '';
+  const hat = { mathal: `<g ${S}><path d="M-41 -146C-28 -156 -14 -178 0 -180C14 -178 28 -156 41 -146C20 -138 -20 -138 -41 -146Z" fill="#e6b85c"/><path d="M-29 -152C-10 -146 10 -146 29 -152M-17 -164C-6 -160 6 -160 17 -164M0 -180L-14 -141M0 -180L14 -141" fill="none" stroke="#9a6a22" stroke-width="2"/></g>`,
+    pagri: `<g ${S}><path d="M-28 -143C-33 -166 -14 -178 2 -177C22 -178 33 -162 28 -143C12 -152 -12 -152 -28 -143Z" fill="#e3202f"/><path d="M-27 -149C-12 -166 10 -172 27 -168M-29 -157C-16 -170 -2 -176 10 -177" fill="none" stroke="#ffd75e"/><path d="M0 -154L6 -162L0 -170L-6 -162Z" fill="#ffc21a"/></g>` }[wear.hat] || '';
   const armUp = o.cheer;
   const arms = armUp
     ? `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-21 -98L-42 -118L-46 -150M21 -98L42 -118L46 -150" stroke="${K}" stroke-width="17"/><path d="M-21 -98L-42 -118L-46 -150M21 -98L42 -118L46 -150" stroke="${p.skin}" stroke-width="11"/><path d="M-21 -98L-32 -108M21 -98L32 -108" stroke="${p.shirt}" stroke-width="12"/></g>`
     : `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-22 -97L-42 -84L-39 -72M22 -97L42 -84L39 -72" stroke="${K}" stroke-width="17"/><path d="M-22 -97L-42 -84L-39 -72M22 -97L42 -84L39 -72" stroke="${p.skin}" stroke-width="11"/><path d="M-22 -97L-34 -90M22 -97L34 -90" stroke="${p.shirt}" stroke-width="12"/></g>`;
-  const bk = o.basket === false ? '' : armUp ? basket(0, -168, 0, []) : basket(0, -76, 1, o.eggs || [], o.net || {});
+  const bk = o.basket === false ? '' : armUp ? basket(0, -168, 0, []) : basket(0, -76, 1, o.eggs || [], Goods.part('net', nt) || {});
   return g(x, y, s, `<ellipse cx="0" cy="1" rx="40" ry="8" fill="${K}" fill-opacity=".28"/>
 <g ${S}><path d="M-20 -14L-19 -2L-6 -2L-7 -14ZM20 -14L19 -2L6 -2L7 -14Z" fill="${p.skin}"/><path d="M-26 1C-26 -6 -6 -6 -5 1ZM26 1C26 -6 6 -6 5 1Z" fill="#7a3b1c"/></g>
 <defs><pattern id="${q}" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 4H14M4 0V14" stroke="${p.chk}" stroke-width="2.6" stroke-opacity=".85"/></pattern><clipPath id="${c}"><path d="${low}"/></clipPath></defs>
 ${hairBack}<path d="${low}" fill="${p.low}"/><path d="${low}" fill="url(#${q})"/><path clip-path="url(#${c})" d="M6 -70L40 -70L40 0L14 0C16 -20 14 -44 6 -70Z" fill="${K}" fill-opacity=".2"/><path d="${low}" fill="none" ${S}/>
-<path d="M-24 -62L-27 -98C-14 -108 14 -108 27 -98L24 -62Z" fill="${p.shirt}" ${S}/><path d="M12 -103L25 -97L23 -64L10 -64Z" fill="${p.sh2}"/>
+<path d="M-24 -62L-27 -98C-14 -108 14 -108 27 -98L24 -62Z" fill="${p.shirt}" ${S}/><path d="M12 -103L25 -97L23 -64L10 -64Z" fill="${p.sh2}"/>${wear.mark ? `<circle cx="-1" cy="-80" r="10" fill="${wear.mark}"/>` : ''}
 <path d="M-8 -112H8V-101C4 -97 -4 -97 -8 -101Z" fill="${p.sk2}" ${S}/>
 ${p.hair === 'orna' ? '' : `<path d="M-19 -104C-10 -94 10 -94 19 -104L23 -98C12 -86 -12 -86 -23 -98Z" fill="${p.gam}" ${S}/>`}
 <g ${S}><circle cx="-25" cy="-133" r="6" fill="${p.sk2}"/><circle cx="25" cy="-133" r="6" fill="${p.sk2}"/><path d="M-25 -138C-25 -166 25 -166 25 -138C25 -116 12 -108 0 -108C-12 -108 -25 -116 -25 -138Z" fill="${p.skin}"/></g>
 <path d="M10 -160C28 -150 28 -114 4 -110C18 -120 20 -144 10 -160Z" fill="${p.sk2}" fill-opacity=".55"/>
 ${beard}<g fill="#fff" stroke="${K}" stroke-width="2"><ellipse cx="-9" cy="-135" rx="6" ry="7"/><ellipse cx="9" cy="-135" rx="6" ry="7"/></g><circle cx="${o.look === 'fwd' ? -8 : -7.5}" cy="${o.look === 'fwd' ? -134 : -138}" r="3.4" fill="${K}"/><circle cx="${o.look === 'fwd' ? 8 : 9.5}" cy="${o.look === 'fwd' ? -134 : -138}" r="3.4" fill="${K}"/>
 ${p.hair === 'nana' ? `<g fill="none" stroke="${K}" stroke-width="2.6"><circle cx="-10" cy="-135" r="9.5"/><circle cx="10" cy="-135" r="9.5"/></g>` : `<path d="M-9 -121C-5 -114 5 -114 9 -121Z" fill="#7a1525" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>`}
-${hair}${bk}${arms}`);
+${hair}${hat}${bk}${arms}`);
 }
 
 // Tin roof seen from the front: ridge at y1, eave at y2
 const ROOF = { day: ['#a9c6dc', '#6f97b8', '#dcebf5'], noon: ['#c3d6e2', '#88a9c0', '#f4fbff'], rain: ['#7593a8', '#4c6a80', '#a5c3d6'], storm: ['#66788c', '#404f63', '#8fa3b6'], night: ['#4d6292', '#2f3f6b', '#7f97c9'] };
-function roof(x0, x1, y1, y2, inset, tone = 'day', n = 13, nails = true) {
-  const [a, b, h] = ROOF[tone], W = x1 - x0, T = W - inset * 2; let s = '', edge = '', out = '';
+function roof(x0, x1, y1, y2, inset, tone = 'day', n = 13, nails = true, skin = '') {
+  const own = Goods.part('yard', skin), C = own ? own.roof.map(q => q.map(c => PL.tint(c, tone))) : [ROOF[tone]], [, b, h] = C[0], W = x1 - x0, T = W - inset * 2; let s = '', edge = '', out = '';
   for (let i = 0; i < n; i++) {
-    const bx = x0 + W * i / n, bw = W / n, tx = x0 + inset + T * i / n, tw = T / n;
+    const [a, b, h] = C[i % C.length], bx = x0 + W * i / n, bw = W / n, tx = x0 + inset + T * i / n, tw = T / n;
     s += `<path d="M${f(tx)} ${y1}L${f(tx + tw * .5)} ${y1}L${f(bx + bw * .5)} ${y2}L${f(bx)} ${y2}Z" fill="${a}"/><path d="M${f(tx + tw * .5)} ${y1}L${f(tx + tw)} ${y1}L${f(bx + bw)} ${y2}L${f(bx + bw * .5)} ${y2}Z" fill="${b}"/><path d="M${f(tx + tw * .2)} ${y1}L${f(bx + bw * .2)} ${y2}" stroke="${h}" stroke-width="3"/>`;
     edge += `Q${f(bx + bw * .25)} ${y2 + 11} ${f(bx + bw * .5)} ${y2}Q${f(bx + bw * .75)} ${y2 - 9} ${f(bx + bw)} ${y2}`;
   }
@@ -138,7 +143,7 @@ const coin = (x, y, s = 1) => g(x, y, s, `<circle r="12" fill="#ffc21a" stroke="
 let many = false; // সোজা ফোনে দলের মাঠে পেরেক বেশি
 function scene(o, over = '') {
   many = !!o.many;
-  const { w = 390, h = 844, tone = 'day', still = false, ridge = 196, eave = 392, ground = 664, inset = 30, n = 13, hut = true, place = '', part = '' } = o, t = place ? { ...TONE[tone], wall: PL.WALL[place].map(c => PL.tint(c, tone)) } : TONE[tone], pc = { w, h, ridge, eave, ground, K, palm, cloud, t }, a = id('s'), b = id('g'), sc = w / 390;
+  const { w = 390, h = 844, tone = 'day', still = false, ridge = 196, eave = 392, ground = 664, inset = 30, n = 13, hut = true, place = '', part = '', roof: skin = '' } = o, t = place ? { ...TONE[tone], wall: PL.WALL[place].map(c => PL.tint(c, tone)) } : TONE[tone], pc = { w, h, ridge, eave, ground, K, palm, cloud, t }, a = id('s'), b = id('g'), sc = w / 390;
   let s = `<defs><linearGradient id="${a}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient><linearGradient id="${b}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.gr[0]}"/><stop offset="1" stop-color="${t.gr[1]}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#${a})"/>`;
   if (t.sun) s += `<circle cx="${w * .8}" cy="${ridge - 92}" r="58" fill="${t.sun}" fill-opacity=".45"/><circle cx="${w * .8}" cy="${ridge - 92}" r="36" fill="${t.sun}"/>`;
   if (tone === 'night') { s += `<circle cx="${w * .8}" cy="${ridge - 92}" r="30" fill="#fff3c4"/><circle cx="${w * .8 - 12}" cy="${ridge - 98}" r="27" fill="#262b67"/>`; for (let i = 0; i < 26 * sc; i++) s += `<circle cx="${(i * 73) % w}" cy="${(i * 47) % (ridge)}" r="${i % 3 ? 1.4 : 2.4}" fill="#fff"/>`; }
@@ -164,8 +169,8 @@ function scene(o, over = '') {
     if (place === 'pahar') { const y = eave + (ground - eave) * .52, k = Math.round(ww / 85); let q = `<rect x="${wx - 4}" y="${y}" width="${ww + 8}" height="${ground - y + 2}" fill="#2f7750"/><rect x="${wx - 4}" y="${y}" width="${ww + 8}" height="${ground - y + 2}" fill="${K}" fill-opacity=".34"/>`; for (let i = 0; i <= k; i++) q += `<path d="M${wx + ww * i / k} ${y}V${ground + 8}" stroke="${K}" stroke-width="17"/><path d="M${wx + ww * i / k} ${y}V${ground + 6}" stroke="#c9a05a" stroke-width="10"/>`; s += PL.tint(q + `<rect x="${wx - 18}" y="${y - 8}" width="${ww + 36}" height="17" rx="5" fill="#d9a55e" stroke="${K}" stroke-width="3.4"/>`, tone); }
     else if (place === 'ghat') s += PL.tint(PL.hull(hc), tone);
     else s += `<path d="M${wx - 14} ${ground}H${wx + ww + 14}L${wx + ww + 24} ${ground + 20}H${wx - 24}Z" fill="${t.gr[1]}" stroke="${K}" stroke-width="3.4" stroke-linejoin="round"/>`;
-    if (place === 'pahar') { const u = w * .2, v = w * .8, mm = ridge + (eave - ridge) * .5; s += roof(-14, w + 14, mm, eave, inset, tone, n) + PL.tint(`<rect x="${u + 14}" y="${mm - 34}" width="${v - u - 28}" height="42" fill="#a98040" stroke="${K}" stroke-width="4"/>`, tone) + roof(u, v, ridge - 10, mm - 16, inset * .6, tone, Math.round(n * .6), false); }
-    else s += roof(-14, w + 14, ridge, eave, inset, tone, n); s += '</g>';
+    if (place === 'pahar') { const u = w * .2, v = w * .8, mm = ridge + (eave - ridge) * .5; s += roof(-14, w + 14, mm, eave, inset, tone, n, true, skin) + PL.tint(`<rect x="${u + 14}" y="${mm - 34}" width="${v - u - 28}" height="42" fill="#a98040" stroke="${K}" stroke-width="4"/>`, tone) + roof(u, v, ridge - 10, mm - 16, inset * .6, tone, Math.round(n * .6), false, skin); }
+    else s += roof(-14, w + 14, ridge, eave, inset, tone, n, true, skin); s += '</g>';
   }
   if (part === 'hut') return s;
   // ground texture
@@ -181,5 +186,5 @@ function trim(w, h = 18) {
   for (let i = 0; i < n; i++) { const x = i * s + s / 2; o += `<path d="M${f(x - s / 2)} ${h}C${f(x - s / 2)} ${h * .1} ${f(x + s / 2)} ${h * .1} ${f(x + s / 2)} ${h}Z" fill="${C[i % 3]}" stroke="${K}" stroke-width="2"/><circle cx="${f(x)}" cy="${h * .74}" r="${h * .13}" fill="#d81e63"/>`; }
   return svg(w, h, o + `<path d="M0 1.5H${w}" stroke="${K}" stroke-width="3"/>`);
 }
-return { K, hen, egg, chick, splat, basket, person, banana, crate, crow, cat, lantern, coin, scene, svg, trim, TONE, PL };
+return { K, roof, hen, egg, chick, splat, basket, person, banana, crate, crow, cat, lantern, coin, scene, svg, trim, TONE, PL };
 })();
