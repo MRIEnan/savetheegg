@@ -62,4 +62,29 @@ async function board(kind, when, size, id) {
   const row = r => team ? { n: r.n, v: r.v, broken: r.broken, seconds: r.seconds, men: r.crew.map(p => ({ name: p.name, who: p.who })), me: r.me } : { n: r.n, v: r.v, name: r.name, who: r.who, me: r.me };
   const v = { top: rows.slice(0, team ? 6 : 9).map(row), me: rows.filter(r => r.me).map(row)[0] || null }; cache.set(key, { at: Date.now(), v }); return v;
 }
-module.exports = { on: !!pool, saveMatch, login, byHash, logout, rename, saveRun, sync: (id, g) => sync(q, id, g), board, fresh: () => cache.clear() };
+
+// ---- মালিকের হিসাব ----
+const TODAY = `(now() at time zone 'Asia/Dhaka')::date`, SEEN = `v as (select *, coalesce('p' || player_id, id) person from visitors)`; let swept = 0;
+const saveSeen = (people, visits, events) => tx(async run => {
+  const all = async (sql, rows) => rows.length ? run(sql, [JSON.stringify(rows)]) : [];
+  const fresh = (await all(`insert into visitors (id, player_id, first_at) select * from jsonb_to_recordset($1::jsonb) x(id text, player_id bigint, first_at timestamptz) on conflict (id) do update set player_id = coalesce(excluded.player_id, visitors.player_id) returning id, xmax = 0 as fresh`, people)).filter(r => r.fresh);
+  await all(`insert into visits (day, visitor, device) select * from jsonb_to_recordset($1::jsonb) x(day date, visitor text, device text) on conflict do nothing`, visits);
+  await all(`insert into events (at, visitor, kind) select first_at, id, 'new' from visitors where id in (select id from jsonb_to_recordset($1::jsonb) x(id text))`, fresh);
+  await all(`insert into events (at, visitor, kind, level, size, result) select * from jsonb_to_recordset($1::jsonb) x(at timestamptz, visitor text, kind text, level smallint, size smallint, result text)`, events);
+  if (Date.now() - swept > 864e5) { await run(`delete from events where at < now() - interval '60 days'`); swept = Date.now(); }
+});
+let sheet = { at: 0 };
+// একজন মানুষ: ঢুকে থাকলে তার অ্যাকাউন্ট, নইলে ব্রাউজার
+async function stats() {
+  if (Date.now() - sheet.at < 15000) return sheet.v;
+  const v = await tx(async run => ({
+    people: (await run(`with ${SEEN} select count(distinct person) filter (where day = ${TODAY})::int as today, count(distinct person) filter (where day > ${TODAY} - 7)::int as week, count(distinct person) filter (where day > ${TODAY} - 30)::int as month, count(distinct person)::int as total, min(day)::text since from visits join v on v.id = visitor`))[0],
+    days: await run(`with ${SEEN} select d::date::text as day, count(distinct person)::int n from generate_series(${TODAY} - 13, ${TODAY}, interval '1 day') d left join visits on day = d::date left join v on v.id = visitor group by d order by d`),
+    back: (await run(`with ${SEEN}, f as (select person, min(day) first, bool_or(day = ${TODAY}) now from visits join v on v.id = visitor group by 1) select count(*)::int fresh, count(*) filter (where now)::int back from f where first = ${TODAY} - 1`))[0],
+    how: (await run(`with ${SEEN}, w as (select person, device, visitor, player_id from visits join v on v.id = visitor where day > ${TODAY} - 7) select (select count(*) from events where kind = 'solo' and at > now() - interval '7 days')::int solo, (select count(*) from events where kind = 'team' and at > now() - interval '7 days')::int team, count(distinct visitor) filter (where device = 'phone')::int phone, count(distinct visitor) filter (where device = 'pc')::int pc, count(distinct person) filter (where player_id is null)::int guest, count(distinct person) filter (where player_id is not null)::int google from w`))[0],
+    levels: await run(`select level::int, count(*)::int n, count(*) filter (where result = 'lose')::int lose, count(*) filter (where result = 'quit')::int quit from events where kind = 'solo' and at > now() - interval '30 days' group by 1 having count(*) >= 5 order by count(*) filter (where result = 'lose')::real / count(*) desc, n desc limit 5`),
+    log: await run(`select extract(epoch from now() - e.at)::int ago, p.name, v.n::int n, e.kind, e.level::int, e.size::int, e.result, (select device from visits where visitor = v.id order by day desc limit 1) device from events e join visitors v on v.id = e.visitor left join players p on p.id = v.player_id order by e.at desc, e.id desc limit 6`),
+  }));
+  sheet = { at: Date.now(), v }; return v;
+}
+module.exports = { on: !!pool, saveSeen, stats, saveMatch, login, byHash, logout, rename, saveRun, sync: (id, g) => sync(q, id, g), board, fresh: () => cache.clear() };

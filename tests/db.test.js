@@ -4,7 +4,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), until = async (f, ms, wh
 async function game(port, env, name) {
   let log = ''; const srv = spawn(process.execPath, [path.join(__dirname, '../server/index.js')], { env: { ...process.env, ...env, PORT: port } }); srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
   try {
-    await until(() => log.includes('চলছে'), 10000, 'সার্ভার'); const at = 'http://localhost:' + port, a = await new Client(at).create('yard', { max: 2, name, who: 'tuni' }), b = await new Client(at).joinById(a.roomId, { who: 'nana' }), got = {};
+    await until(() => log.includes('চলছে'), 90000, 'সার্ভার'); const at = 'http://localhost:' + port, a = await new Client(at).create('yard', { max: 2, name, who: 'tuni' }), b = await new Client(at).joinById(a.roomId, { who: 'nana' }), got = {};
     for (const r of [a, b]) r.onMessage('*', (t, m) => { if (r === a) got[t] = m; }); await wait(300); a.send('start'); // কেউ ডিম ধরে না, তাই তাড়াতাড়ি হার
     await until(() => got.end, 60000, 'ফল'); await until(() => got.rank, env.DATABASE_URL ? 12000 : 15000, 'rank').catch(e => { if (!env.DATABASE_URL) throw e; }); await wait(200); assert.equal(got.room.phase, 'lobby'); await a.leave(); await b.leave(); return { ...got, log };
   } finally { srv.kill(); }

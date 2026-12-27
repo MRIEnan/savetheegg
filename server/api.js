@@ -1,6 +1,8 @@
 // লগইন, অগ্রগতি আর সেরা তালিকার ঠিকানাগুলো: /api/...
-const crypto = require('crypto'), express = require('express'), { createRemoteJWKSet, jwtVerify } = require('jose'), DB = require('./db.js'), Levels = require('../game/js/levels.js');
+const crypto = require('crypto'), express = require('express'), { createRemoteJWKSet, jwtVerify } = require('jose'), DB = require('./db.js'), Levels = require('../game/js/levels.js'), Seen = require('./seen.js');
 const CLIENT = process.env.GOOGLE_CLIENT_ID || '', ON = DB.on && !!CLIENT, live = !!process.env.RENDER, COOKIE = 'dim', WHO = ['bablu', 'tuni', 'nana', 'shapla', 'montu'], NAME = ['বাবলু', 'টুনি', 'নানা', 'শাপলা', 'মন্টু'];
+// মালিকের খেলোয়াড় নম্বর (players.id)। শুধু এরা হিসাবের পাতা দেখতে পারে
+const BOSS = new Set((process.env.ADMIN_IDS || '').split(',').map(Number).filter(Boolean)), boss = p => !!p && BOSS.has(p.id);
 // পরীক্ষায় নকল Google বসানো যায়, তবে শুধু নিজের কম্পিউটারে
 const KEYS = createRemoteJWKSet(new URL((!live && process.env.TEST_GOOGLE_KEYS) || 'https://www.googleapis.com/oauth2/v3/certs'));
 const hashOf = t => crypto.createHash('sha256').update(t).digest('hex'), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : null;
@@ -39,14 +41,16 @@ api.use((q, r, next) => {
   let same = false; try { same = new URL(q.headers.origin).host === q.headers.host; } catch (e) { /* origin নেই */ }
   return same ? next() : r.status(403).json({ error: 'origin' });
 });
-api.get('/me', limit(60), safe(async (q, r) => r.json(ON ? { google: CLIENT, me: await whoIs(q.headers.cookie) } : { google: null, me: null })));
+api.get('/me', limit(60), safe(async (q, r) => { if (!ON) return r.json({ google: null, me: null }); const me = await whoIs(q.headers.cookie); return r.json({ google: CLIENT, me, ...(boss(me) ? { boss: true } : {}) }); }));
+// কে এল, কে খেলল। শুধু পাতা খোলার সময় ('in') কুকি দেখে, বাকি সময় ডেটাবেস ছোঁয় না
+api.post('/seen', limit(240), safe(async (q, r) => { const b = q.body || {}, p = b.k === 'in' ? await whoIs(q.headers.cookie).catch(() => null) : null; r.status(DB.on && Seen.note(b, p && p.id) ? 204 : 400).end(); }));
 api.use((q, r, next) => ON ? next() : r.status(404).json({ error: 'off' }));
 api.post('/login', limit(15), safe(async (q, r) => {
   const b = q.body || {}; let sub;
   try { sub = (await jwtVerify(String(b.credential || ''), KEYS, { issuer: ['https://accounts.google.com', 'accounts.google.com'], audience: CLIENT, algorithms: ['RS256'], requiredClaims: ['sub', 'exp'] })).payload.sub; }
   catch (e) { console.error('লগইন:', e.code || e.message); return r.status(401).json({ error: 'google' }); }
   const t = crypto.randomBytes(32).toString('base64url'), days = b.keep ? 90 : 2, out = await DB.login(sub, { ...tidy(b), guest: bag(b.guest) }, hashOf(t), days);
-  put(r, t, b.keep ? days * 864e5 : null); return r.json(out);
+  put(r, t, b.keep ? days * 864e5 : null); return r.json({ ...out, ...(boss(out.me) ? { boss: true } : {}) });
 }));
 api.post('/logout', limit(30), safe(async (q, r) => { const t = tokenIn(q.headers.cookie); if (t) await DB.logout(hashOf(t)); put(r, '', 0); r.json({ ok: true }); }));
 api.post('/me', limit(40), mine(async (q, r, p) => { const me = await DB.rename(p.id, tidy(q.body)); DB.fresh(); r.json({ me }); }));
@@ -65,4 +69,7 @@ api.get('/board', limit(90), safe(async (q, r) => {
   const kind = q.query.kind === 'team' ? 'team' : 'solo', when = ['week', 'all', 'friends'].includes(q.query.when) ? q.query.when : 'week', size = int(+q.query.size, 2, 5) || 3, p = await whoIs(q.headers.cookie);
   return r.json(when === 'friends' && !p ? { top: [], me: null } : await DB.board(kind, when, size, p ? p.id : null));
 }));
-module.exports = { api, whoIs, tidy };
+// ঘর কয়টা খোলা, সেটা index.js জানিয়ে দেয়
+let rooms = () => 0; const useRooms = f => { rooms = f; };
+api.get('/stats', limit(30), mine(async (q, r, p) => boss(p) ? r.json({ live: { ...Seen.live(), rooms: rooms() }, ...await DB.stats() }) : r.status(403).json({ error: 'boss' })));
+module.exports = { api, whoIs, tidy, useRooms };

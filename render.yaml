@@ -17,3 +17,6 @@ services:
       # Google Cloud-এর OAuth Client ID। এটা গোপন কিছু না, তবে না থাকলে লগইন আর সেরা তালিকা বন্ধ থাকে
       - key: GOOGLE_CLIENT_ID
         sync: false
+      # হিসাবের পাতা কে দেখবে: players টেবিলের id। নম্বরটা জানলেও কেউ ঢুকতে পারে না, ওই Google অ্যাকাউন্ট লাগে
+      - key: ADMIN_IDS
+        value: "1"

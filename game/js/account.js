@@ -1,6 +1,6 @@
 // Google দিয়ে ঢোকা, অগ্রগতি অ্যাকাউন্টে রাখা আর সেরা তালিকা আনা। সার্ভার না থাকলে চুপ থাকে, খেলা আগের মতোই চলে
 const Account = (() => {
-  const A = { google: null, me: null, onChange() {} }; let D = null, save = () => {}, gsi = null, run = null, ready = false;
+  const A = { google: null, me: null, boss: false, hint: '', onChange() {} }; let D = null, save = () => {}, gsi = null, run = null, ready = false;
   const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
   async function call(path, body) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
@@ -17,7 +17,9 @@ const Account = (() => {
   const flush = () => busy = busy || (async () => { while (A.me && D.owed.length) { const o = D.owed[0], { me } = await call('/sync', o); D.owed = D.owed.filter(x => x.id !== o.id); take(me); } })().finally(() => { busy = null; });
 
   A.init = (data, keep) => { D = data; save = keep; if (!Array.isArray(D.owed)) D.owed = []; };
-  A.load = async () => { const j = await call('/me'); A.google = j.google; ready = true; if (j.me) { take(j.me); await flush().catch(() => {}); } else A.onChange(); };
+  A.load = async () => { const j = await call('/me'); A.google = j.google; A.boss = !!j.boss; ready = true; if (j.me) { take(j.me); await flush().catch(() => {}); } else A.onChange(); };
+  // Google-এর টোকেনে থাকা ডাকনাম, শুধু নাম লেখার ঘরে আগে থেকে বসাতে। খেলোয়াড় নিজে "এটাই আমি" না চাপলে কোথাও যায় না
+  const called = t => { try { const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); return [...String(j.given_name || j.name || '').trim()].slice(0, 12).join('').trim(); } catch (e) { return ''; } };
   // Google-এর নিজের বোতাম el-এর ভেতরে বসায়
   A.button = async (el, done, fail) => {
     try {
@@ -28,10 +30,11 @@ const Account = (() => {
   };
   // আগে কেউ ঢুকে থাকলে শুধু না-পাঠানো অংশটুকু যায়, যেন কয়েন দুবার যোগ না হয়
   A.login = async credential => {
+    A.hint = called(credential);
     if (!D.guest) { D.guest = newId(); save(); } const was = D.acc, guest = was ? null : { id: D.guest, coins: Math.min(D.coins, 100000), stars: D.stars };
-    const j = await call('/login', { credential, keep: D.keep !== false, name: D.name, who: D.who, guest }); if (was !== j.me.id) D.owed = []; D.guest = null; take(j.me); flush().catch(() => {}); return j.fresh;
+    const j = await call('/login', { credential, keep: D.keep !== false, name: D.name, who: D.who, guest }); if (was !== j.me.id) D.owed = []; D.guest = null; A.boss = !!j.boss; take(j.me); Seen.again(); flush().catch(() => {}); return j.fresh;
   };
-  A.logout = async () => { await flush(); await call('/logout', {}); try { google.accounts.id.disableAutoSelect(); } catch (e) { /* Google-এর ফাইল আসেনি */ } A.me = null; Object.assign(D, { acc: null, owed: [], guest: null, coins: 0, stars: {}, name: '' }); save(); A.onChange(); };
+  A.logout = async () => { await flush(); await call('/logout', {}); try { google.accounts.id.disableAutoSelect(); } catch (e) { /* Google-এর ফাইল আসেনি */ } A.me = null; A.boss = false; Object.assign(D, { acc: null, owed: [], guest: null, coins: 0, stars: {}, name: '' }); save(); A.onChange(); };
   A.rename = async o => { if (A.me && (o.name !== A.me.name || o.who !== A.me.who)) take((await call('/me', o)).me); };
   // একা খেলা: শুরুতে জানায়, শেষে ফল পাঠায়। D-তে জমা আগেই হয়ে গেছে, এখানে শুধু অ্যাকাউন্টে তোলা
   A.start = level => { run = A.me ? call('/run', { level }).then(j => j.run, () => null) : null; };

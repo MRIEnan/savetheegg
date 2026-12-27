@@ -43,9 +43,11 @@
   function begin(i, isDemo) { if (live) { live = false; tugB.hidden = true; fit(); } cur = i; demo = isDemo; S = Engine.create(list[i], G, (Math.random() * 1e9) | 0); Render.clear(); Render.look(list[i].tone, D.who); hudKey = ''; hud.hidden = isDemo; if (isDemo) S.hens.forEach((h, k) => { if (G.wide) { h.u = k ? .87 : .13; h.lo = k ? .8 : .07; h.hi = k ? .93 : .2; } else h.v = .36; }); hushB.hidden = true; }
   const say = (t, sec) => { note.innerHTML = t ? `<span>${t}</span>` : ''; noteT = sec || 0; };
 
+  // ঢুকেছে, কিন্তু নিজের নাম এখনো দেয়নি: অ্যাকাউন্টে চরিত্রের নামটাই বসে আছে
+  const unnamed = () => !!Account.me && !D.named && PEOPLE.some(p => p[1] === D.name);
   function home() {
     mode = 'home'; begin(0, true); say('');
-    show(`<div class="home"><div class="top"><button type="button" class="pill who" data-act="who" aria-label="ক্যারেক্টার বদলাই">${face(D.who, 44)}${nameOf(D.who)}</button><div style="display:flex;gap:8px;align-items:center">${Account.on ? `<button type="button" class="round" data-act="board" aria-label="সেরা তালিকা">${cupI(28)}</button>` : ''}<span class="pill">${coinI(24)}${bn(D.coins)}</span><button type="button" class="round" data-act="sound" aria-label="শব্দ ${D.sound ? 'বন্ধ' : 'চালু'}">${soundI(D.sound)}</button></div></div><h1 class="logo">ডিম বাঁচাও!</h1><div class="mid"></div><div class="go">${server ? act('map', 'একা খেলি', 'pink') + act('friends', 'বন্ধুদের সাথে', 'teal') + `<div class="links"><button type="button" class="link" data-act="how">কীভাবে খেলে</button>${Account.on && !Account.me ? '<button type="button" class="link" data-act="login">Google দিয়ে ঢুকি</button>' : ''}</div>` : act('map', 'খেলি', 'pink') + act('how', 'কীভাবে খেলে', 'teal')}</div></div>`);
+    show(`<div class="home"><div class="top"><button type="button" class="pill who" data-act="who" aria-label="ক্যারেক্টার বদলাই">${face(D.who, 44)}<span>${unnamed() ? 'নাম লেখো' : esc(myName())}</span></button><div style="display:flex;flex:none;gap:8px;align-items:center">${Account.on ? `<button type="button" class="round" data-act="board" aria-label="সেরা তালিকা">${cupI(28)}</button>` : ''}<span class="pill">${coinI(24)}${bn(D.coins)}</span><button type="button" class="round" data-act="sound" aria-label="শব্দ ${D.sound ? 'বন্ধ' : 'চালু'}">${soundI(D.sound)}</button></div></div><h1 class="logo">ডিম বাঁচাও!</h1><div class="mid"></div><div class="go">${server ? act('map', 'একা খেলি', 'pink') + act('friends', 'বন্ধুদের সাথে', 'teal') + `<div class="links"><button type="button" class="link" data-act="how">কীভাবে খেলে</button>${Account.on && !Account.me ? '<button type="button" class="link" data-act="login">Google দিয়ে ঢুকি</button>' : ''}${Account.boss && Account.me ? '<button type="button" class="link" data-act="hisab">হিসাব দেখি</button>' : ''}</div>` : act('map', 'খেলি', 'pink') + act('how', 'কীভাবে খেলে', 'teal')}</div></div>`);
   }
   function map(sel = open(cur) ? cur : frontier()) {
     if (!demo || S.over) begin(0, true); mode = 'map'; cur = sel; say(''); hushB.hidden = true; const L = list[sel], st = D.stars[sel];
@@ -56,7 +58,7 @@
 <label class="all" for="all"><input id="all" type="checkbox" ${D.all ? 'checked' : ''}>দেখার জন্য সব লেভেল খোলা রাখো</label></div></div></div>`);
   }
   function play(i) {
-    mode = 'play'; ui.className = ''; ui.innerHTML = ''; begin(i, false); Account.start(i); for (const k in keys) delete keys[k];
+    mode = 'play'; ui.className = ''; ui.innerHTML = ''; begin(i, false); Account.start(i); Seen.start(i); for (const k in keys) delete keys[k];
     say(i === 0 && !D.stars[0] ? (touch ? 'আঙুল টেনে ডানে-বামে দৌড়াও' : 'মাউস নাড়াও, বা ← → চেপে দৌড়াও') : list[i].tip, 4.5); if (document.activeElement) document.activeElement.blur();
   }
   // ---- বন্ধুদের সাথে ----
@@ -96,7 +98,7 @@
   Account.onChange = () => { if (mode === 'home') home(); else if (mode === 'map') map(); };
   Net.onRoom = () => { if (['knock', 'lobby', 'home', 'invite'].includes(mode) && !(Net.info.phase === 'play' && Net.playing())) { code = ''; lobby(); } else if (mode === 'lost' && !Net.playing() && !Net.lost) lobby(); };
   Net.onGo = () => { if (live && Net.V.t > 0) { mode = 'play'; ui.className = ''; ui.innerHTML = ''; } else team(); };
-  Net.onEnd = E => { result2 = E; D.coins += E.coins; save(); if (live) { ended = 1; mode = 'over'; ui.className = ''; ui.innerHTML = ''; Sound.play({ type: 'over', why: E.win ? 'win' : E.why }); } };
+  Net.onEnd = E => { result2 = E; Seen.team(Net.crew().length, E.win); D.coins += E.coins; save(); if (live) { ended = 1; mode = 'over'; ui.className = ''; ui.innerHTML = ''; Sound.play({ type: 'over', why: E.win ? 'win' : E.why }); } };
   Net.onRank = r => { if (!result2) return; result2.rank = r; if (mode === 'teamEnd') teamEnd(); };
   Net.onLost = () => { if (['play', 'pause', 'lobby', 'over'].includes(mode)) lost(); };
   Net.onBack = () => { if (mode === 'lost') { if (live && Net.playing()) { mode = 'play'; ui.className = ''; ui.innerHTML = ''; } else if (Net.info) lobby(); } };
@@ -114,7 +116,7 @@
   }
   const stat = (i, t, v) => `<div class="stat">${i}<span>${t}</span><b>${v}</b></div>`;
   function result() {
-    mode = 'end'; hushB.hidden = true; hud.hidden = true; say(''); const win = S.over === 'win', left = list[cur].goal - S.saved, seat = Account.on ? `<div id="seat">${Account.me ? '' : '<button type="button" class="link" data-act="board">সেরা তালিকায় নাম তুলবে?</button>'}</div>` : '', got = { win, eggs: S.white, gold: S.gold, stars: win ? S.stars : 0 };
+    mode = 'end'; Seen.end(S.over === 'win'); hushB.hidden = true; hud.hidden = true; say(''); const win = S.over === 'win', left = list[cur].goal - S.saved, seat = Account.on ? `<div id="seat">${Account.me ? '' : '<button type="button" class="link" data-act="board">সেরা তালিকায় নাম তুলবে?</button>'}</div>` : '', got = { win, eggs: S.white, gold: S.gold, stars: win ? S.stars : 0 };
     if (win) {
       const old = D.stars[cur] || 0, coins = S.white + S.gold * 4 + S.stars * 5; D.stars[cur] = Math.max(old, S.stars); D.coins += coins; save(); placed(Account.finish(got, coins, { [cur]: S.stars })); const last = cur === list.length - 1;
       show(`<div class="box two"><div class="art"><h1>${last ? 'গ্রাম জয় হলো!' : 'সব ডিম ঘরে!'}</h1><div class="stars" role="img" aria-label="${bn(S.stars)}টা তারা">${[1, 2, 3].map(q => star(q <= S.stars, q === 2 ? 88 : 66, '#fff', '#d81e63')).join('')}</div>${pic('var(--pic)', Art.hen(-112, 0, .8, 'white') + Art.person(0, 0, 1, D.who, { look: 'fwd', eggs: ['white', 'gold', 'white', 'white', 'white'] }) + Art.hen(112, 0, .8, 'russet', { flip: 1 }), '-175 -180 350 192')}</div><div class="side"><div class="panel">${stat(eggI(), 'বাঁচানো ডিম', bn(S.white))}${stat(eggI('gold'), 'সোনালি ডিম', bn(S.gold))}${stat(star(1, 26), 'টানা সবচেয়ে বেশি', bn(S.best))}${stat(coinI(), 'কয়েন', '+' + bn(coins))}</div><div class="acts">${last ? act('map', 'ম্যাপে ফিরি', 'pink') : act('play', 'পরের লেভেল', 'pink', `data-i="${cur + 1}"`)}${act('play', 'আবার খেলি', '', `data-i="${cur}"`)}${last ? '' : act('map', 'ম্যাপে ফিরি')}</div>${seat}</div></div>`, 'win');
@@ -127,7 +129,7 @@
   // ---- Google দিয়ে ঢোকা ----
   function login() {
     quiet(); mode = 'login'; show(`<div class="box two dawat"><div class="art"><h1 class="logo">ডিম বাঁচাও!</h1>${pic('var(--pic)', Art.hen(-112, 0, .8, 'white') + Art.person(0, 0, 1, D.who, { look: 'fwd', eggs: ['white', 'gold', 'white', 'white'] }) + Art.hen(112, 0, .8, 'russet', { flip: 1 }), '-175 -180 350 192')}</div><div class="side"><div class="panel enter"><div id="gbtn"><p class="mini">Google-এর বোতাম আসছে…</p></div><label class="all" for="keep"><input id="keep" type="checkbox" ${D.keep === false ? '' : 'checked'}>পরেরবার নিজে থেকেই ঢুকব</label>${act('home', 'অতিথি হয়ে খেলি', 'teal')}<p id="oops" class="err" role="alert" hidden></p><div class="why"><b>Google দিয়ে ঢুকলে</b><span>${cupI(30)}সেরা তালিকায় নাম ওঠে</span><span>${coinI(30)}কয়েন আর তারা সব যন্ত্রে থাকে</span></div><p class="mini">আমরা তোমার ইমেইল জমা রাখি না, কাউকে দেখাইও না।</p></div></div></div>`);
-    const b = $('gbtn'); Account.button(b, fresh => { if (mode === 'login') { if (fresh) who(); else home(); } }, e => { if (mode !== 'login') return; if (!window.google) b.innerHTML = act('login', 'আবার চেষ্টা'); oops(e && e.message === 'google' ? 'Google থেকে ঠিকমতো সাড়া আসেনি। আবার চেষ্টা করো।' : 'ঢোকা গেল না। নেট দেখে একটু পরে আবার চেষ্টা করো।'); }).then(snug);
+    const b = $('gbtn'); Account.button(b, fresh => { if (mode === 'login') { if (fresh || unnamed()) who(); else home(); } }, e => { if (mode !== 'login') return; if (!window.google) b.innerHTML = act('login', 'আবার চেষ্টা'); oops(e && e.message === 'google' ? 'Google থেকে ঠিকমতো সাড়া আসেনি। আবার চেষ্টা করো।' : 'ঢোকা গেল না। নেট দেখে একটু পরে আবার চেষ্টা করো।'); }).then(snug);
   }
   // ---- সেরা তালিকা ----
   const B = { kind: 'solo', when: 'week', size: 3 }; let asked = 0;
@@ -142,7 +144,7 @@
   function solos(r) {
     const nm = p => p.me ? 'তুমি' : esc(p.name), three = r.top.slice(0, 3), rest = r.top.slice(3), W = 360, P = [[180, 128, '#ffc21a'], [66, 104, '#e3e8f0'], [294, 86, '#e59a5a']];
     const pod = `<div class="pod"><svg aria-hidden="true" viewBox="0 0 ${W} 330">${three.map((p, i) => { const [x, h, c] = P[i]; return `<path d="M${x - 55} 330V${330 - h}H${x + 55}V330Z" fill="${c}" stroke="${K}" stroke-width="3"/>` + Art.person(x, 330 - h, 1.08, p.who, { look: 'fwd', eggs: ['white', 'gold', 'white', 'white'].slice(0, 4 - i) }); }).join('')}</svg>${three.map((p, i) => `<div class="on${i}"><span class="tag ${p.me ? 'my' : ''}">${nm(p)}</span><b>${bn(p.v)}</b></div>`).join('')}</div>`;
-    return `${three.length ? pod : ''}<div class="list">${three.length ? '' : Account.me || B.when !== 'friends' ? nobody() : ''}${Account.me ? '' : ask('Google দিয়ে ঢুকলে এরপর থেকে বাঁচানো ডিম এখানে গোনা হবে।')}${rest.length && (Account.me || G.wide) ? `<div class="panel tab">${rest.slice(0, Account.me ? 6 : 3).map(p => line(p.n, face(p.who, 40), nm(p), p.v, p.me)).join('')}</div>` : ''}${r.me && !r.top.some(p => p.me) ? `<div class="panel tab mine">${line(r.me.n, face(r.me.who, 40), 'তুমি', r.me.v, 1)}</div>` : ''}${Account.me && !r.me && three.length ? '<p class="goal">একা একটা লেভেল খেললেই তোমার নাম এখানে উঠবে</p>' : ''}</div>`;
+    return `${three.length ? pod : ''}<div class="list">${three.length ? '' : Account.me || B.when !== 'friends' ? nobody() : ''}${Account.me ? '' : ask('Google দিয়ে ঢুকলে এরপর থেকে বাঁচানো ডিম এখানে গোনা হবে।')}${rest.length && (Account.me || G.wide) ? `<div class="panel tab">${rest.slice(0, Account.me ? 6 : 3).map(p => line(p.n, face(p.who, 40), nm(p), p.v, p.me)).join('')}</div>` : ''}${Account.me && three.length && !rest.length ? `${G.wide ? `<div class="panel tab">${three.map(p => line(p.n, face(p.who, 40), nm(p), p.v, p.me)).join('')}</div>` : ''}${three.length < 3 ? `<div class="panel ask"><h2>${bn(three.length + 1)} নম্বর জায়গাটা ফাঁকা!</h2><p>বন্ধুকে ডাকো। সে Google দিয়ে ঢুকে একটা লেভেল খেললেই তার নাম এখানে উঠবে।</p>${act('friends', 'বন্ধুকে ডাকি', 'teal')}</div>` : ''}` : ''}${r.me && !r.top.some(p => p.me) ? `<div class="panel tab mine">${line(r.me.n, face(r.me.who, 40), 'তুমি', r.me.v, 1)}</div>` : ''}${Account.me && !r.me && three.length ? '<p class="goal">একা একটা লেভেল খেললেই তোমার নাম এখানে উঠবে</p>' : ''}</div>`;
   }
   function teams(r) {
     const names = m => m.men.map(p => esc(p.name)).join(', '), faces = m => `<span class="faces">${m.men.slice(0, 5).map(p => face(p.who, 36)).join('')}</span>`, sm = m => `${m.broken ? bn(m.broken) + 'টা ভেঙে' : 'একটাও না ভেঙে'}, ${bn(m.seconds)} সেকেন্ডে`, first = r.top[0];
@@ -150,7 +152,7 @@
     return `${art}<div class="list">${first ? `<div class="panel tab">${r.top.map(m => line(m.n, faces(m), names(m), m.v, m.me, sm(m))).join('')}</div>` : Account.me || B.when !== 'friends' ? nobody() : ''}${r.me && !r.top.some(m => m.me) ? `<div class="panel tab mine">${line(r.me.n, faces(r.me), 'তোমার দল', r.me.v, 1, sm(r.me))}</div>` : ''}${Account.me ? '' : G.wide || !first ? ask('দলের একজন ঢুকে খেললেই পুরো দলের নাম ওঠে।') : `<div class="acts">${act('login', 'Google দিয়ে ঢুকি', 'pink')}</div>`}</div>`;
   }
   function who() {
-    if (Account.me) { mode = 'who'; show(`<div class="box"><h1>তুমি কে?</h1>${youPanel(`<p class="mini">সেরা তালিকায় এই নামটাই সবাই দেখবে।</p>`)}<div class="acts">${act('done', 'এটাই আমি', 'pink')}</div><button type="button" class="link out" data-act="logout">অ্যাকাউন্ট থেকে বের হই</button><p id="oops" class="goal" role="alert" hidden></p></div>`, 'shade'); return; }
+    if (Account.me) { if (unnamed()) D.name = Account.hint; mode = 'who'; show(`<div class="box"><h1>তুমি কে?</h1>${youPanel(`<p class="mini">সেরা তালিকায় এই নামটাই সবাই দেখবে। চাইলে বদলে নাও।</p>`)}<div class="acts">${act('done', 'এটাই আমি', 'pink')}</div><button type="button" class="link out" data-act="logout">অ্যাকাউন্ট থেকে বের হই</button><p id="oops" class="goal" role="alert" hidden></p></div>`, 'shade'); return; }
     mode = 'who'; show(`<div class="box"><h1>তুমি কে?</h1><div class="panel"><div class="pick">${PEOPLE.map(p => `<button type="button" data-act="pick" data-i="${p[0]}" aria-pressed="${p[0] === D.who}">${face(p[0], 54)}${p[1]}</button>`).join('')}</div></div><div class="acts">${act('home', 'এটাই আমি', 'pink')}${Account.on ? act('login', 'Google দিয়ে ঢুকি') : ''}</div></div>`, 'shade');
   }
   function how() {
@@ -163,8 +165,8 @@
     if (a === 'home') home(); else if (a === 'map') map(); else if (a === 'lv') map(+i); else if (a === 'play') play(+i); else if (a === 'who') who(); else if (a === 'how') how();
     else if (a === 'friends') { Net.cancel(); friends(); } else if (a === 'size') { size = +i; friends(); } else if (a === 'mine') { D.who = i; save(); if (mode === 'invite') invite(code); else if (mode === 'who') { Render.look(list[cur].tone, D.who); who(); } else friends(); }
     else if (a === 'make') knock(() => { meOut(); return Net.create({ max: size, ...meNow() }); }); else if (a === 'enter') { if ($('code')) code = en($('code').value); if (code.length !== 4) friends('৪টা অঙ্ক লেখো।'); else knock(() => { meOut(); return Net.join(code, meNow()); }); }
-    else if (a === 'login') login(); else if (a === 'board') board(); else if (a === 'see') { B[b.dataset.k] = b.dataset.k === 'size' ? +i : i; board(); }
-    else if (a === 'done') { b.disabled = true; Account.rename(meNow()).then(home, () => oops('নাম জমা হয়নি। নেট দেখে আবার চেষ্টা করো।', b)); }
+    else if (a === 'hisab') location.href = 'hisab.html'; else if (a === 'login') login(); else if (a === 'board') board(); else if (a === 'see') { B[b.dataset.k] = b.dataset.k === 'size' ? +i : i; board(); }
+    else if (a === 'done') { b.disabled = true; Account.rename(meNow()).then(() => { D.named = true; save(); home(); }, () => oops('নাম জমা হয়নি। নেট দেখে আবার চেষ্টা করো।', b)); }
     else if (a === 'logout') { b.disabled = true; Account.logout().then(home, () => oops('বের হওয়া গেল না। নেট দেখে আবার চেষ্টা করো।', b)); }
     else if (a === 'stop') { Net.cancel(); friends(); } else if (a === 'exit') { Net.leave(); friends(); } else if (a === 'exit2') { Net.leave(); home(); } else if (a === 'lobby') lobby(); else if (a === 'start') Net.send('start'); else if (a === 'share') share(); else if (a === 'retry') Net.retry();
     else if (a === 'resume') { mode = 'play'; ui.className = ''; ui.innerHTML = ''; }
@@ -227,7 +229,7 @@
   let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fit(); if (mode === 'map') map(cur); else if (mode === 'lobby') lobby(); else if (mode === 'board') board(); else snug(); }, 120); });
   window.__game = { go: { home, map, pause, who, how, result, login, board }, B,  get S() { return S; }, get mode() { return mode; }, play, D, Net };
   // নতুন সংস্করণ এলে যে পাতায় ছিল সেখানেই ফেরে
-  const hot = window.claude?.hot, start = d => { fit(); home(); const g = en(new URLSearchParams(location.search).get('ghor') || ''); Net.ready().then(ok => { server = ok || !!window.LIVE_SERVER; if (server && mode === 'home') home(); if (ok && !window.LIVE_SERVER) Account.load().catch(() => {}); }); Net.resume().then(() => {}, () => { if (g.length === 4 && (mode === 'home' || mode === 'knock')) invite(g); }); if (d && d.mode && ['map', 'play', 'pause', 'end'].includes(d.mode) && Number.isInteger(d.cur) && list[d.cur]) map(d.cur); requestAnimationFrame(frame); };
+  const hot = window.claude?.hot, start = d => { fit(); home(); const g = en(new URLSearchParams(location.search).get('ghor') || ''); Net.ready().then(ok => { server = ok || !!window.LIVE_SERVER; if (server && mode === 'home') home(); if (ok && !window.LIVE_SERVER) Account.load().catch(() => {}).then(() => Seen.init(() => live ? 'team' : ['play', 'pause'].includes(mode) ? 'solo' : 'home')); }); Net.resume().then(() => {}, () => { if (g.length === 4 && (mode === 'home' || mode === 'knock')) invite(g); }); if (d && d.mode && ['map', 'play', 'pause', 'end'].includes(d.mode) && Number.isInteger(d.cur) && list[d.cur]) map(d.cur); requestAnimationFrame(frame); };
   hot?.snapshot?.(() => ({ mode, cur }));
   if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
