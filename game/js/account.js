@@ -18,7 +18,7 @@ const Account = (() => {
 
   A.init = (data, keep) => { D = data; save = keep; if (!Array.isArray(D.owed)) D.owed = []; };
   A.load = async () => { const j = await call('/me'); A.google = j.google; A.boss = !!j.boss; ready = true; if (j.me) { take(j.me); await flush().catch(() => {}); } else A.onChange(); };
-  // Google-এর টোকেনে থাকা ডাকনাম, শুধু নাম লেখার ঘরে আগে থেকে বসাতে। খেলোয়াড় নিজে "এটাই আমি" না চাপলে কোথাও যায় না
+  // Google-এর টোকেনে থাকা ডাকনাম, শুধু নাম লেখার ঘরে আগে থেকে বসাতে। খেলোয়াড় নিজে "Start playing" না চাপলে কোথাও যায় না
   const called = t => { try { const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); return [...String(j.given_name || j.name || '').trim()].slice(0, 12).join('').trim(); } catch (e) { return ''; } };
   // Google-এর নিজের বোতাম el-এর ভেতরে বসায়
   A.button = async (el, done, fail) => {
@@ -34,7 +34,7 @@ const Account = (() => {
     if (!D.guest) { D.guest = newId(); save(); } const was = D.acc, guest = was ? null : { id: D.guest, coins: Math.min(D.coins, 100000), stars: D.stars, own: D.own, wear: D.wear, tasks: D.tasks };
     const j = await call('/login', { credential, keep: D.keep !== false, name: D.name, who: D.who, guest }); if (was !== j.me.id) D.owed = []; D.guest = null; A.boss = !!j.boss; take(j.me); Seen.again(); flush().catch(() => {}); return j.fresh;
   };
-  A.logout = async () => { await flush(); await call('/logout', {}); try { google.accounts.id.disableAutoSelect(); } catch (e) { /* Google-এর ফাইল আসেনি */ } A.me = null; A.boss = false; Object.assign(D, { acc: null, owed: [], guest: null, coins: 0, stars: {}, name: '', own: [], wear: {}, tasks: {} }); save(); A.onChange(); };
+  A.logout = async () => { await flush(); await call('/logout', {}); try { google.accounts.id.disableAutoSelect(); } catch (e) { /* Google-এর ফাইল আসেনি */ } A.me = null; A.boss = false; Object.assign(D, { acc: null, owed: [], guest: null, coins: 0, stars: {}, name: '', named: false, own: [], wear: {}, tasks: {} }); save(); A.onChange(); };
   A.rename = async o => { if (A.me && (o.name !== A.me.name || o.who !== A.me.who)) take((await call('/me', o)).me); };
   // দোকান আর মিশন। অতিথির হিসাব ব্রাউজারেই, অ্যাকাউন্টের হিসাব সার্ভারে। না হলে কারণসহ ভুল ছোড়ে: poor, early, net
   const local = fn => { if (!fn()) throw new Error('poor'); save(); };
