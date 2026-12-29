@@ -31,13 +31,17 @@ async function buy(id, i) {
 const wear = (id, kind, item) => tx(async run => { const p = (await run('select own, wear from players where id = $1 for update', [id]))[0]; return (await run(`update players set wear = $2 where id = $1 returning ${ME}`, [id, JSON.stringify(Goods.cleanWear({ ...p.wear, [kind]: item }, p.own))]))[0]; });
 const claim = (id, task) => tx(async run => { const p = (await run('select tasks from players where id = $1 for update', [id]))[0], c = Goods.claim(p.tasks, task, Date.now()); return c ? (await run(`update players set tasks = $2, coins = coins + $3 where id = $1 returning ${ME}`, [id, JSON.stringify(c.t), c.coins]))[0] : null; });
 
+// invite: আমন্ত্রণের লিংক। নতুন খেলোয়াড় মালিকের বাছা নাম আর চরিত্র পায়, পুরোনো কেউ শুধু কয়েন
+const INVITED = 'used_at is null and expires_at > now()', invited = async hash => (await q(`select name, who, coins from invites where hash = $1 and ${INVITED}`, [hash]))[0] || null;
 const login = (sub, o, hash, days) => tx(async run => {
   const old = (await run('update players set seen_at = now() where google_sub = $1 returning id::int', [sub]))[0];
   const id = old ? old.id : (await run('insert into players (google_sub, name, who) values ($1, $2, $3) on conflict (google_sub) do update set seen_at = now() returning id::int', [sub, o.name, o.who]))[0].id;
   await run('delete from sessions where player_id = $1 and expires_at < now()', [id]);
   await run(`insert into sessions (hash, player_id, expires_at) values ($1, $2, now() + $3 * interval '1 day')`, [hash, id, days]);
   if (o.guest) { await sync(run, id, o.guest); await merge(run, id, o.guest); }
-  return { me: await get(run, id), fresh: !old };
+  const gift = o.invite && (await run(`update invites set used_at = now(), player_id = $2 where hash = $1 and ${INVITED} returning name, who, coins`, [o.invite, id]))[0];
+  if (gift) await run(`update players set coins = coins + $2 ${old ? '' : ', name = $3, who = $4'} where id = $1`, old ? [id, gift.coins] : [id, gift.coins, gift.name, gift.who]);
+  return { me: await get(run, id), fresh: !old, gift: !!gift };
 });
 const byHash = async hash => (await q('select p.id::int, p.name, p.who, p.coins, p.stars, p.own, p.wear, p.tasks from sessions s join players p on p.id = s.player_id where s.hash = $1 and s.expires_at > now()', [hash]))[0] || null;
 const logout = hash => q('delete from sessions where hash = $1', [hash]);
@@ -83,11 +87,12 @@ async function board(kind, when, size, id) {
 const TODAY = `(now() at time zone 'Asia/Dhaka')::date`, SEEN = `v as (select *, coalesce('p' || player_id, id) person from visitors)`; let swept = 0;
 const saveSeen = (people, visits, events) => tx(async run => {
   const all = async (sql, rows) => rows.length ? run(sql, [JSON.stringify(rows)]) : [];
-  const fresh = (await all(`insert into visitors (id, player_id, first_at) select * from jsonb_to_recordset($1::jsonb) x(id text, player_id bigint, first_at timestamptz) on conflict (id) do update set player_id = coalesce(excluded.player_id, visitors.player_id) returning id, xmax = 0 as fresh`, people)).filter(r => r.fresh);
-  await all(`insert into visits (day, visitor, device) select * from jsonb_to_recordset($1::jsonb) x(day date, visitor text, device text) on conflict do nothing`, visits);
+  const fresh = (await all(`insert into visitors (id, player_id, first_at, name, who, coins, stars, level) select * from jsonb_to_recordset($1::jsonb) x(id text, player_id bigint, first_at timestamptz, name text, who text, coins integer, stars smallint, level smallint) on conflict (id) do update set seen_at = now(), player_id = coalesce(excluded.player_id, visitors.player_id), ${['name', 'who', 'coins', 'stars', 'level'].map(c => `${c} = coalesce(excluded.${c}, visitors.${c})`).join(', ')} returning id, xmax = 0 as fresh`, people)).filter(r => r.fresh);
+  await all(`insert into visits (day, visitor, device) select * from jsonb_to_recordset($1::jsonb) x(day date, visitor text, device text) where visitor in (select id from visitors) on conflict do nothing`, visits);
   await all(`insert into events (at, visitor, kind) select first_at, id, 'new' from visitors where id in (select id from jsonb_to_recordset($1::jsonb) x(id text))`, fresh);
-  await all(`insert into events (at, visitor, kind, level, size, result) select * from jsonb_to_recordset($1::jsonb) x(at timestamptz, visitor text, kind text, level smallint, size smallint, result text)`, events);
-  if (Date.now() - swept > 864e5) { await run(`delete from events where at < now() - interval '60 days'`); swept = Date.now(); }
+  await all(`insert into events (at, visitor, kind, level, size, result, eggs, broken, stars, seconds, acc) select * from jsonb_to_recordset($1::jsonb) x(at timestamptz, visitor text, kind text, level smallint, size smallint, result text, eggs integer, broken integer, stars smallint, seconds real, acc boolean) where visitor in (select id from visitors)`, events);
+  if (events.length) await run('update visitors set seen_at = now() where id = any($1::text[])', [[...new Set(events.map(e => e.visitor))]]);
+  if (Date.now() - swept > 864e5) { await run(`delete from events where at < now() - interval '60 days'`); await run(`delete from backups where at < now() - interval '7 days'`); swept = Date.now(); }
 });
 let sheet = { at: 0 };
 // একজন মানুষ: ঢুকে থাকলে তার অ্যাকাউন্ট, নইলে ব্রাউজার
@@ -96,11 +101,15 @@ async function stats() {
   const v = await tx(async run => ({
     people: (await run(`with ${SEEN} select count(distinct person) filter (where day = ${TODAY})::int as today, count(distinct person) filter (where day > ${TODAY} - 7)::int as week, count(distinct person) filter (where day > ${TODAY} - 30)::int as month, count(distinct person)::int as total, min(day)::text since from visits join v on v.id = visitor`))[0],
     days: await run(`with ${SEEN} select d::date::text as day, count(distinct person)::int n from generate_series(${TODAY} - 13, ${TODAY}, interval '1 day') d left join visits on day = d::date left join v on v.id = visitor group by d order by d`),
-    back: (await run(`with ${SEEN}, f as (select person, min(day) first, bool_or(day = ${TODAY}) now from visits join v on v.id = visitor group by 1) select count(*)::int fresh, count(*) filter (where now)::int back from f where first = ${TODAY} - 1`))[0],
+    // গত ৭ দিনে প্রথম আসা মানুষেরা কে কত দূর গেল
+    steps: (await run(`with ${SEEN}, f as (select person, min(first_at) first, bool_or(name is not null or player_id is not null) named, bool_or(player_id is not null) signed, bool_or(exists (select 1 from events e where e.visitor = v.id and e.kind <> 'new' and e.result <> 'quit')) played, (select count(distinct day) from visits join visitors w on w.id = visitor where coalesce('p' || w.player_id, w.id) = person) days from v group by person) select count(*)::int opened, count(*) filter (where named)::int named, count(*) filter (where played)::int played, count(*) filter (where days > 1)::int back, count(*) filter (where signed)::int signed from f where first > now() - interval '7 days'`))[0],
+    sum: (await run(`select (coalesce(r.eggs, 0) + coalesce(e.eggs, 0) + coalesce(m.eggs, 0))::int eggs, (r.n + e.n + m.n)::int games, (coalesce(r.s, 0) + coalesce(e.s, 0) + coalesce(m.s, 0))::int secs, ((select coalesce(sum(coins), 0) from players) + (select coalesce(sum(coins), 0) from visitors where player_id is null))::int coins from (select sum(eggs) eggs, count(*) n, sum(seconds) s from runs) r, (select sum(eggs) eggs, count(*) n, sum(seconds) s from events where kind = 'solo' and result <> 'quit' and not acc) e, (select sum(saved) eggs, count(*) n, sum(seconds) s from matches) m`))[0],
     how: (await run(`with ${SEEN}, w as (select person, device, visitor, player_id from visits join v on v.id = visitor where day > ${TODAY} - 7) select (select count(*) from events where kind = 'solo' and at > now() - interval '7 days')::int solo, (select count(*) from events where kind = 'team' and at > now() - interval '7 days')::int team, count(distinct visitor) filter (where device = 'phone')::int phone, count(distinct visitor) filter (where device = 'pc')::int pc, count(distinct person) filter (where player_id is null)::int guest, count(distinct person) filter (where player_id is not null)::int google from w`))[0],
     levels: await run(`select level::int, count(*)::int n, count(*) filter (where result = 'lose')::int lose, count(*) filter (where result = 'quit')::int quit from events where kind = 'solo' and at > now() - interval '30 days' group by 1 having count(*) >= 5 order by count(*) filter (where result = 'lose')::real / count(*) desc, n desc limit 5`),
-    log: await run(`select extract(epoch from now() - e.at)::int ago, p.name, v.n::int n, e.kind, e.level::int, e.size::int, e.result, (select device from visits where visitor = v.id order by day desc limit 1) device from events e join visitors v on v.id = e.visitor left join players p on p.id = v.player_id order by e.at desc, e.id desc limit 6`),
   }));
   sheet = { at: Date.now(), v }; return v;
 }
-module.exports = { on: !!pool, saveSeen, stats, saveMatch, login, byHash, logout, rename, saveRun, buy, wear, claim, sync: (id, g) => sync(q, id, g), board, fresh: () => cache.clear() };
+// শেষ কবে সবার অগ্রগতি মোছা হয়েছে (ms)। একবার পড়ে মনে রাখে
+let wiped = null; const wipe = async () => wiped ?? (wiped = +((await q(`select value from settings where key = 'wipe'`))[0] || { value: 0 }).value);
+const forget = () => { cache.clear(); sheet = { at: 0 }; wiped = null; };
+module.exports = { on: !!pool, q, tx, wipe, forget, invited, saveSeen, stats, saveMatch, login, byHash, logout, rename, saveRun, buy, wear, claim, sync: (id, g) => sync(q, id, g), board, fresh: () => cache.clear() };

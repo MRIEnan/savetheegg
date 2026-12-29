@@ -2,15 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Game stats · Save the Egg!</title>
+<title>Game admin · Save the Egg!</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/hisab.css">
 </head>
 <body>
-<header><a href="./" aria-label="Back to the game"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M13 2L4 10L13 18" fill="none" stroke="#2a1230" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a><h1>Game stats</h1><span id="when" role="status"></span></header>
-<main id="page"><p class="msg">Loading stats…</p></main>
+<header><a href="./" aria-label="Back to the game"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M13 2L4 10L13 18" fill="none" stroke="#2a1230" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a><h1>Game admin</h1><span id="when" role="status"></span></header>
+<nav id="nav" aria-label="Sections" hidden><button type="button" data-go="over">Overview</button><button type="button" data-go="players">Players</button><button type="button" data-go="games">Games</button><button type="button" data-go="add">Add player</button><button type="button" data-go="reset">Reset</button></nav>
+<main id="page"><p class="msg">Loading…</p></main>
+<dialog id="dlg" aria-label="Details"></dialog>
 <script src="js/hisab.js"></script>
 </body>
 </html>

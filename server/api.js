@@ -1,5 +1,5 @@
 // লগইন, অগ্রগতি আর সেরা তালিকার ঠিকানাগুলো: /api/...
-const crypto = require('crypto'), express = require('express'), { createRemoteJWKSet, jwtVerify } = require('jose'), DB = require('./db.js'), Levels = require('../game/js/levels.js'), Seen = require('./seen.js'), Goods = require('../game/js/goods.js');
+const crypto = require('crypto'), express = require('express'), { createRemoteJWKSet, jwtVerify } = require('jose'), DB = require('./db.js'), Levels = require('../game/js/levels.js'), Seen = require('./seen.js'), Goods = require('../game/js/goods.js'), Admin = require('./admin.js');
 const CLIENT = process.env.GOOGLE_CLIENT_ID || '', ON = DB.on && !!CLIENT, live = !!process.env.RENDER, COOKIE = 'dim', WHO = ['bablu', 'tuni', 'nana', 'shapla', 'montu'], NAME = ['Bablu', 'Tuni', 'Nana', 'Shapla', 'Montu'];
 // মালিকের খেলোয়াড় নম্বর (players.id)। শুধু এরা হিসাবের পাতা দেখতে পারে
 const BOSS = new Set((process.env.ADMIN_IDS || '').split(',').map(Number).filter(Boolean)), boss = p => !!p && BOSS.has(p.id);
@@ -11,6 +11,8 @@ const tokenIn = h => { const m = /(?:^|;\s*)dim=([\w-]{43})(?:;|$)/.exec(h || ''
 // কুকি থেকে খেলোয়াড়। না থাকলে null, মানে অতিথি
 const whoIs = async cookie => { const t = ON && tokenIn(cookie); return t ? DB.byHash(hashOf(t)) : null; };
 // ব্রাউজারে জমা কয়েন আর তারা, যেগুলো অ্যাকাউন্টে যোগ হবে
+// wipe-এর আগের জমা (born) আর নেওয়া হয় না
+const stale = (g, wipe) => !((g && +g.born || 0) >= wipe);
 const bag = g => {
   if (!g || typeof g !== 'object' || !/^[\w-]{8,40}$/.test(g.id)) return null;
   const stars = {}; for (const [k, v] of Object.entries(g.stars || {})) if (/^\d{1,3}$/.test(k) && +k < Levels.list.length && int(v, 1, 3)) stars[+k] = v;
@@ -43,20 +45,23 @@ api.use((q, r, next) => {
   let same = false; try { same = new URL(q.headers.origin).host === q.headers.host; } catch (e) { /* origin নেই */ }
   return same ? next() : r.status(403).json({ error: 'origin' });
 });
-api.get('/me', limit(60), safe(async (q, r) => { if (!ON) return r.json({ google: null, me: null }); const me = await whoIs(q.headers.cookie); return r.json({ google: CLIENT, me, ...(boss(me) ? { boss: true } : {}) }); }));
+api.get('/me', limit(60), safe(async (q, r) => { if (!ON) return r.json({ google: null, me: null }); const me = await whoIs(q.headers.cookie); return r.json({ google: CLIENT, me, wipe: await DB.wipe(), ...(boss(me) ? { boss: true } : {}) }); }));
 // কে এল, কে খেলল। শুধু পাতা খোলার সময় ('in') কুকি দেখে, বাকি সময় ডেটাবেস ছোঁয় না
-api.post('/seen', limit(240), safe(async (q, r) => { const b = q.body || {}, p = b.k === 'in' ? await whoIs(q.headers.cookie).catch(() => null) : null; r.status(DB.on && Seen.note(b, p && p.id) ? 204 : 400).end(); }));
+api.post('/seen', limit(240), safe(async (q, r) => { const b = q.body || {}, p = b.k === 'in' ? await whoIs(q.headers.cookie).catch(() => null) : null; r.status(DB.on && Seen.note(b, p && p.id, tidy) ? 204 : 400).end(); }));
 api.use((q, r, next) => ON ? next() : r.status(404).json({ error: 'off' }));
+// আমন্ত্রণের লিংক খুললে কার জন্য সেটা দেখায়। এতে লিংক খরচ হয় না
+const codeOk = c => typeof c === 'string' && /^[\w-]{22}$/.test(c);
+api.post('/invite', limit(20), safe(async (q, r) => { const c = (q.body || {}).code, i = codeOk(c) && await DB.invited(hashOf(c)); return i ? r.json(i) : r.status(404).json({ error: 'gone' }); }));
 api.post('/login', limit(15), safe(async (q, r) => {
   const b = q.body || {}; let sub;
   try { sub = (await jwtVerify(String(b.credential || ''), KEYS, { issuer: ['https://accounts.google.com', 'accounts.google.com'], audience: CLIENT, algorithms: ['RS256'], requiredClaims: ['sub', 'exp'] })).payload.sub; }
   catch (e) { console.error('login:', e.code || e.message); return r.status(401).json({ error: 'google' }); }
-  const t = crypto.randomBytes(32).toString('base64url'), days = b.keep ? 90 : 2, out = await DB.login(sub, { ...tidy(b), guest: bag(b.guest) }, hashOf(t), days);
+  const t = crypto.randomBytes(32).toString('base64url'), days = b.keep ? 90 : 2, out = await DB.login(sub, { ...tidy(b), guest: stale(b.guest, await DB.wipe()) ? null : bag(b.guest), invite: codeOk(b.invite) ? hashOf(b.invite) : null }, hashOf(t), days);
   put(r, t, b.keep ? days * 864e5 : null); return r.json({ ...out, ...(boss(out.me) ? { boss: true } : {}) });
 }));
 api.post('/logout', limit(30), safe(async (q, r) => { const t = tokenIn(q.headers.cookie); if (t) await DB.logout(hashOf(t)); put(r, '', 0); r.json({ ok: true }); }));
 api.post('/me', limit(40), mine(async (q, r, p) => { const me = await DB.rename(p.id, tidy(q.body)); DB.fresh(); r.json({ me }); }));
-api.post('/sync', limit(30), mine(async (q, r, p) => { const g = bag(q.body); return g ? r.json({ me: await DB.sync(p.id, g) }) : r.status(400).json({ error: 'bad' }); }));
+api.post('/sync', limit(30), mine(async (q, r, p) => { const g = bag(q.body); return g ? r.json({ me: stale(q.body, await DB.wipe()) ? p : await DB.sync(p.id, g) }) : r.status(400).json({ error: 'bad' }); }));
 // দোকান আর মিশন
 api.post('/buy', limit(60), mine(async (q, r, p) => { const i = Goods.find((q.body || {}).item); if (!i) return r.status(400).json({ error: 'bad' }); const o = await DB.buy(p.id, i); return o.error ? r.status(409).json({ error: o.error }) : r.json({ me: o.me }); }));
 api.post('/wear', limit(120), mine(async (q, r, p) => { const { kind, id } = q.body || {}; return Goods.KINDS.some(k => k[0] === kind) && typeof id === 'string' && (!id || p.own.includes(kind + ':' + id)) ? r.json({ me: await DB.wear(p.id, kind, id) }) : r.status(400).json({ error: 'bad' }); }));
@@ -78,4 +83,22 @@ api.get('/board', limit(90), safe(async (q, r) => {
 // ঘর কয়টা খোলা, সেটা index.js জানিয়ে দেয়
 let rooms = () => 0; const useRooms = f => { rooms = f; };
 api.get('/stats', limit(30), mine(async (q, r, p) => boss(p) ? r.json({ live: { ...Seen.live(), rooms: rooms() }, ...await DB.stats() }) : r.status(403).json({ error: 'boss' })));
+// ---- মালিকের পাতা ---- সব ঠিকানা শুধু মালিকের জন্য
+const admin = fn => mine(async (q, r, p) => { if (!boss(p)) return r.status(403).json({ error: 'boss' }); try { return r.json(await fn(q.method === 'GET' ? q.query : q.body || {}, p) || { ok: true }); } catch (e) { if (!e.bad) throw e; return r.status(e.code).json({ error: e.bad }); } });
+const pageOf = o => int(+o.page, 0, 10000) || 0, B = [...BOSS], word = v => typeof v === 'string' ? v : '';
+// মোছার আগে জমা খবর তুলে নেয়, পরে স্মৃতির হিসাব ভোলে, নইলে মোছা জিনিস ফিরে আসত
+const wiping = async fn => { await Seen.flush(); await fn(); Seen.forget(); DB.forget(); };
+api.get('/admin/players', limit(120), admin(o => Admin.players({ find: word(o.find).slice(0, 20), kind: word(o.kind) || 'all', sort: word(o.sort), page: pageOf(o) })));
+api.get('/admin/games', limit(120), admin(o => Admin.games({ kind: word(o.kind) || 'all', when: word(o.when), page: pageOf(o) })));
+api.get('/admin/invites', limit(60), admin(async () => ({ rows: await Admin.invites() })));
+api.get('/admin/reset', limit(60), admin(async () => ({ ...await Admin.sheet(B), playing: Seen.live().playing })));
+const named = o => { const name = tidy({ name: o.name, who: o.who }); if (!word(o.name).trim() || !/\S/.test(name.name)) throw Admin.bad('name'); return name; };
+api.post('/admin/player', limit(60), admin(async o => { const coins = int(o.coins, 0, 1e6); if (coins == null) throw Admin.bad('coins'); await Admin.edit(word(o.id), { name: named(o).name, coins }); DB.forget(); }));
+api.post('/admin/signout', limit(60), admin(o => Admin.signOut(word(o.id))));
+api.post('/admin/invite', limit(60), admin(async o => { const { name, who } = named(o), coins = int(o.coins, 0, 10000); if (coins == null) throw Admin.bad('coins'); const code = crypto.randomBytes(16).toString('base64url'); await Admin.invite(hashOf(code), { name, who, coins }); return { code }; }));
+api.post('/admin/cancel', limit(60), admin(async o => { if (int(o.id, 1, 1e12) == null) throw Admin.bad('bad'); await Admin.cancel(o.id); }));
+api.post('/admin/remove', limit(60), admin(async o => { if (o.word !== 'REMOVE') throw Admin.bad('word'); await wiping(() => Admin.remove(word(o.id), B)); }));
+api.post('/admin/zero', limit(60), admin(async o => { if (o.word !== 'RESET') throw Admin.bad('word'); await wiping(() => Admin.zero(word(o.id))); }));
+api.post('/admin/reset', limit(20), admin(async o => { const parts = [...new Set(Array.isArray(o.parts) ? o.parts : [])]; if (o.word !== 'RESET') throw Admin.bad('word'); if (!parts.length || parts.some(k => typeof k !== 'string' || !Object.hasOwn(Admin.PARTS, k))) throw Admin.bad('bad'); await wiping(() => Admin.reset(parts, B)); }));
+api.post('/admin/restore', limit(20), admin(async o => { if (int(o.id, 1, 1e12) == null) throw Admin.bad('bad'); await wiping(() => Admin.restore(o.id)); }));
 module.exports = { api, whoIs, tidy, useRooms };

@@ -19,12 +19,12 @@ const assert = require('assert'), { start, wait } = require('./local.js');
     await seen(other, 3, 'team', { size: 3, win: true, s: 'team' }); await seen(guest, 5, 'team', { size: 9, win: true }); await seen(guest, 5, 'bye'); await wait(1200);
     r = await boss.call('/stats'); assert.equal(r.code, 200, JSON.stringify(r)); assert.deepEqual(r.live, { site: 4, playing: 1, rooms: 0 }); assert.equal(r.people.today, 4); assert.equal(r.people.total, 4);
     assert.deepEqual(r.how, { solo: 5, team: 1, phone: 2, pc: 3, guest: 2, google: 2 }); assert.deepEqual(r.levels, [{ level: 6, n: 5, lose: 3, quit: 1 }]); assert.equal(r.days.length, 14); assert.equal(r.days[13].n, 4); assert.equal(r.days[12].n, 0);
-    assert.equal(r.log[0].name, 'রনি'); assert.equal(r.log[0].size, 3); console.log('  ok একজন মানুষ একবারই গোনা হয়, হার-জিত-ছেড়ে যাওয়া ঠিক');
+    assert.deepEqual(r.steps, { opened: 4, named: 2, played: 2, back: 0, signed: 2 }); console.log('  ok একজন মানুষ একবারই গোনা হয়, হার-জিত-ছেড়ে যাওয়া ঠিক');
 
     // গতকাল নতুন ৩ জন, আজ ফিরেছে ১ জন
     await L.db.query(`insert into visitors (id) values ('y1'), ('y2')`); await L.db.query(`insert into visits (day, visitor, device) select (now() at time zone 'Asia/Dhaka')::date - 1, v, 'pc' from unnest(array['y1', 'y2', $1]) v`, [id(5)]);
     await L.db.query(`insert into visits (day, visitor, device) select (now() at time zone 'Asia/Dhaka')::date - 40, 'y2', 'pc'`); await wait(15100); r = await boss.call('/stats');
-    assert.deepEqual(r.back, { fresh: 2, back: 1 }); assert.deepEqual([r.people.today, r.people.week, r.people.month, r.people.total], [4, 6, 6, 6]); assert.equal(r.days[12].n, 3); console.log('  ok ফিরে আসা আর আগের দিনের হিসাব ঠিক');
+    assert.equal(r.steps.opened, 6); assert.equal(r.steps.back, 2); assert.deepEqual([r.people.today, r.people.week, r.people.month, r.people.total], [4, 6, 6, 6]); assert.equal(r.days[12].n, 3); console.log('  ok ফিরে আসা আর আগের দিনের হিসাব ঠিক');
 
     // অলস সার্ভার ডেটাবেসে কিছু লেখে না
     const mark = async () => (await L.db.query('select sum(n_tup_ins + n_tup_upd)::int n from pg_stat_user_tables')).rows[0].n, before = await mark(); for (let i = 0; i < 4; i++) { await seen(guest, 4, 'ping'); await fetch(s.at + '/health'); await wait(300); } assert.equal(await mark(), before);
